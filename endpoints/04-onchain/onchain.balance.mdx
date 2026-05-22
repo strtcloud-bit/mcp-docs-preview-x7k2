@@ -1,0 +1,88 @@
+---
+title: "onchain.balance"
+description: "Native token balance for an EVM address on a given chain."
+icon: "circle-dot"
+---
+
+> Native token balance for an EVM address on a given chain.
+
+<Note>
+**Tier:** STANDARD (2 credits) · **Source category:** `onchain` · **Rate-limit consideration:** same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+The "how much ETH/MATIC/AVAX does this wallet hold" call. Returns the native gas-asset balance only — for ERC-20 holdings, use `onchain.token_balance` (single token) or `onchain.token_transfers` (history).
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `address` | string | yes | — | 0x-prefixed EVM address (42 chars). |
+| `chain` | string | no | `ethereum` | One of: `ethereum`, `arbitrum`, `optimism`, `polygon`, `base`, `bsc`, `avalanche`, `fantom`. |
+
+## Response
+
+```json
+{
+  "data": {
+    "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+    "chain": "ethereum",
+    "balance_wei": "892410500000000000000",
+    "balance": "892.4105",
+    "symbol": "ETH"
+  },
+  "source": "onchain",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data.balance_wei` — raw integer in wei (or chain-native smallest unit), string-encoded.
+- `data.balance` — human-readable decimal (string to avoid float drift).
+- `data.symbol` — `ETH`, `MATIC`, `BNB`, `AVAX`, depending on chain.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("onchain.balance", {
+    "address": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+    "chain": "ethereum",
+})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"onchain.balance","arguments":{"address":"0xd8da...","chain":"ethereum"}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    malformed address, unknown chain.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    explorer throttled us; back off.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    explorer 5xx or timeout.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    explorer in cooldown; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `onchain.token_balance` — ERC-20 balance for a specific token.
+- `onchain.tx` — recent activity for the same address.
+- `ens.reverse` — get the ENS name for this address (if set).
+- `sol.balance` — Solana equivalent.

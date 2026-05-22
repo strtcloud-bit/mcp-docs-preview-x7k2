@@ -1,0 +1,65 @@
+---
+title: "Prediction Markets"
+description: "Polymarket — events, markets, outcome-token prices, orderbooks, whale holders, and user positions."
+icon: "target"
+---
+
+> Polymarket — events, markets, outcome-token prices, orderbooks, whale holders, and user positions.
+
+## Use case
+
+For agents that consume Polymarket as a signal source (election odds, BTC price expectations, sports), surface whales betting on specific outcomes, or build dashboards comparing market-implied probability to news flow. Two clusters: a thin "official Polymarket gamma" set (`prediction.markets`, `prediction.market`, `prediction.events`, `prediction.market_orderbook`) and an extended set (`prediction.*_extra`) covering token-level pricing, holders, user trade activity.
+
+## Endpoints
+
+### Polymarket gamma (core)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| [`prediction.markets`](./prediction.markets) | 4 | List prediction markets. |
+| `prediction.market` | 4 | Detail for one market by id. |
+| `prediction.market_orderbook` | 4 | CLOB orderbook for an outcome token. |
+| `prediction.events` | 4 | List events (groups of markets). |
+
+### Polymarket extended
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `prediction.market_by_slug` | 4 | Market by URL slug (e.g. `will-trump-win-2024`). |
+| `prediction.event_detail` | 4 | Full event detail by event id. |
+| `prediction.event_by_slug` | 4 | Event by URL slug. |
+| `prediction.list_series` | 4 | List Polymarket series (recurring market sets). |
+| `prediction.token_prices` | 4 | Current YES/NO prices for a list of outcome tokens. |
+| `prediction.token_midpoint` | 4 | Midpoint price for an outcome token. |
+| `prediction.token_spread` | 4 | Bid-ask spread for an outcome token. |
+| `prediction.last_trade_price` | 4 | Most recent trade price for an outcome token. |
+| `prediction.market_trades` | 4 | Recent trades in a market (by condition_id). |
+| `prediction.market_holders` | 4 | Top YES/NO token holders for a market — see whales. |
+| `prediction.user_positions` | 4 | All Polymarket positions held by an address. |
+| `prediction.user_activity` | 4 | Polymarket trade activity for an address. |
+
+## Common patterns
+
+### "What does Polymarket say about the next Fed cut?"
+
+```python
+events = await call("prediction.events", {"q": "fed rate"})
+mkt = await call("prediction.market_by_slug", {"slug": events["data"][0]["markets"][0]["slug"]})
+```
+
+### "Is a known address piling into a specific outcome?"
+
+```python
+await call("prediction.user_positions", {"address": "0xabc..."})
+```
+
+### "Top 10 whales on the Trump win market"
+
+```python
+await call("prediction.market_holders", {"condition_id": "0xabc...", "outcome": "YES", "limit": 10})
+```
+
+## See also
+
+- [On-Chain](../04-onchain/overview) — `ens.resolve` to humanize the address columns in `market_holders` / `user_positions`.
+- [Signals & Aggregators](../08-signals-and-aggregators/overview) — `search.news` to cross-check why a probability is moving.

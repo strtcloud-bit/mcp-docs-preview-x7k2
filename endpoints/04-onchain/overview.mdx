@@ -1,0 +1,53 @@
+---
+title: "On-Chain"
+description: "EVM (8 chains) + Solana address reads — balances, transactions, contract source/ABI, gas, NFT/token transfers, ENS."
+icon: "link"
+---
+
+> EVM (8 chains) + Solana address reads — balances, transactions, contract source/ABI, gas, NFT/token transfers, ENS.
+
+## Use case
+
+For agents doing wallet investigation, whale-tracking, contract verification, or address-to-name resolution. EVM chains supported: Ethereum, Arbitrum, Optimism, Polygon, Base, BSC, Avalanche, Fantom. Solana via direct RPC.
+
+## Endpoints
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| [`onchain.balance`](./onchain.balance) | 2 | Native token balance for an EVM address on a given chain. |
+| `onchain.token_balance` | 2 | ERC-20 balance of one token for an address. |
+| `onchain.tx` | 2 | Latest transactions for an EVM address (default 50). |
+| `onchain.tx_detail` | 2 | Single transaction by hash. |
+| `onchain.internal_tx` | 2 | Internal (contract-to-contract) transactions. |
+| `onchain.token_transfers` | 4 | ERC-20 transfer history (optionally filtered by contract). |
+| `onchain.nft_transfers` | 4 | ERC-721/1155 transfer history. |
+| `onchain.gas` | 2 | Gas oracle (safe/propose/fast gwei). |
+| `onchain.contract_abi` | 2 | Verified contract ABI as JSON string. |
+| `onchain.contract_source` | 2 | Verified contract source code. |
+| `sol.balance` | 2 | SOL native balance for an address. |
+| `sol.token_balances` | 2 | All SPL token balances owned by an address. |
+| `ens.resolve` | 1 | Resolve an ENS name to an address. |
+| `ens.reverse` | 1 | Reverse-resolve an address to its primary ENS name. |
+
+## Common patterns
+
+### "Who is vitalik.eth and what's in his wallet?"
+
+```python
+addr = (await call("ens.resolve", {"name": "vitalik.eth"}))["data"]["address"]
+await asyncio.gather(
+    call("onchain.balance", {"address": addr, "chain": "ethereum"}),
+    call("onchain.token_transfers", {"address": addr, "chain": "ethereum", "limit": 25}),
+)
+```
+
+### "Did this contract get verified, and what does it do?"
+
+```python
+await call("onchain.contract_source", {"address": "0x...", "chain": "ethereum"})
+```
+
+## See also
+
+- [DeFi](../05-defi/overview) — protocol-level TVL and pool data for the contracts you find.
+- [CEX Trading](../02-cex-trading/overview) — `swap.compare` needs a gas estimate from `onchain.gas`.

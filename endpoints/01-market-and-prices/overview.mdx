@@ -1,0 +1,55 @@
+---
+title: "Market & Prices"
+description: "Spot prices, OHLCV candles, global market cap, trending tokens, oracle prices, and crypto sentiment — the \"what's the price?\" group."
+icon: "chart-line"
+---
+
+> Spot prices, OHLCV candles, global market cap, trending tokens, oracle prices, and crypto sentiment — the "what's the price?" group.
+
+## Use case
+
+If your agent needs to answer "what is X trading at," "what's the top 50 by market cap," "is the market in greed mode," or "give me a 30-day chart of ETH" — this is the group. It's also the cheapest: most endpoints are LIGHT (1 credit) and CoinGecko-backed data is the default anchor for cross-asset comparisons.
+
+## Endpoints
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| [`price.get`](./price.get) | 1 | Current USD price for a CoinGecko coin id (e.g. `bitcoin`). |
+| `price.batch` | 1 | Batch USD prices for a list of CoinGecko ids. |
+| [`price.history`](./price.history) | 1 | Historical price chart (last N days). |
+| `price.ohlcv` | 1 | OHLC candles from CoinGecko (1/7/14/30/90 days). |
+| `market.global` | 1 | Global market cap, BTC dominance, total volume. |
+| `market.top` | 1 | Top N coins by market cap. |
+| `market.trending` | 1 | Trending tokens on CoinGecko (search trend). |
+| `market.gainers_losers` | 1 | 24h gainers or losers. |
+| `market.categories` | 1 | CoinGecko coin categories with TVL/cap aggregates. |
+| `market.coin_info` | 2 | Full coin profile: socials, github, description, rank. |
+| `market.derivatives` | 1 | Derivatives (perps/futures) market overview across venues. |
+| `oracle.pyth_price` | 1 | Pyth Network oracle price for a feed id (hex `0x...`). |
+| `sol.price` | 1 | Solana token price via Jupiter (mint address). |
+| `sentiment.fear_greed` | 1 | Crypto Fear & Greed Index (0-100, value + classification). |
+
+## Common patterns
+
+### "What's the BTC price?"
+
+```python
+await call("price.get", {"coin": "bitcoin"})
+# -> {"data": {"usd": 67234.51, ...}, "source": "market", ...}
+```
+
+### "What's the market mood today?"
+
+```python
+# Fan out three cheap reads in parallel.
+await asyncio.gather(
+    call("market.global", {}),
+    call("sentiment.fear_greed", {}),
+    call("market.gainers_losers", {"kind": "gainers"}),
+)
+```
+
+## See also
+
+- [CEX Trading](../02-cex-trading/overview) — for venue-specific tickers and order books.
+- [Signals & Aggregators](../08-signals-and-aggregators/overview) — `aggregate.ticker_consensus` for VWAP across venues.

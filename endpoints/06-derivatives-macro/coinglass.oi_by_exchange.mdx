@@ -1,0 +1,88 @@
+---
+title: "coinglass.oi_by_exchange"
+description: "Open interest for a perpetual broken down by every supported CEX (Binance, Bybit, OKX, Bitget, etc.)."
+icon: "circle-dot"
+---
+
+> Open interest for a perpetual broken down by every supported CEX (Binance, Bybit, OKX, Bitget, etc.).
+
+<Note>
+**Tier:** STANDARD (2 credits) · **Source category:** `derivatives` · **Rate-limit consideration:** same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+When you want to see where directional positioning is concentrated. If 60% of BTC perp OI lives on one venue, a venue-specific event (e.g. funding rate change) has outsized market impact. Pair with `coinglass.liquidations_by_exchange` to spot crowded squeeze setups.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `coin` | string | yes | — | Coin ticker (e.g. `BTC`, `ETH`, `SOL`). |
+
+## Response
+
+```json
+{
+  "data": {
+    "coin": "BTC",
+    "total_oi_usd": 22500000000.0,
+    "exchanges": [
+      {"name": "Binance",  "oi_usd": 7800000000.0, "share": 0.347},
+      {"name": "Bybit",    "oi_usd": 5400000000.0, "share": 0.240},
+      {"name": "OKX",      "oi_usd": 3300000000.0, "share": 0.147},
+      {"name": "Bitget",   "oi_usd": 2100000000.0, "share": 0.093},
+      {"name": "BingX",    "oi_usd": 1400000000.0, "share": 0.062},
+      ...
+    ]
+  },
+  "source": "derivatives",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data.total_oi_usd` — sum across all venues.
+- `data.exchanges[].oi_usd` — USD-denominated open interest on that venue.
+- `data.exchanges[].share` — venue share of total (0..1).
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("coinglass.oi_by_exchange", {"coin": "BTC"})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"coinglass.oi_by_exchange","arguments":{"coin":"BTC"}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    coin ticker unknown.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    Coinglass throttled us; back off.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    Coinglass 5xx.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    derivatives index in cooldown; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `aggregate.oi_total` — sum + per-venue breakdown across CEX + Hyperliquid in one call.
+- `coinglass.funding_by_exchange` — funding-rate equivalent.
+- `coinglass.liquidations_by_exchange` — flush by venue.

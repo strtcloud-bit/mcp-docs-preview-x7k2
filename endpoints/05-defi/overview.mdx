@@ -1,0 +1,60 @@
+---
+title: "DeFi"
+description: "Protocol TVL, yield pools, DEX pair data, stablecoins, chain TVL. DeFiLlama-backed index + GeckoTerminal DEX data."
+icon: "layers"
+---
+
+> Protocol TVL, yield pools, DEX pair data, stablecoins, chain TVL. DeFiLlama-backed index + GeckoTerminal DEX data.
+
+## Use case
+
+For agents answering "what's the TVL of Aave," "where can I farm 8%+ on stables," "is USDT still pegged," or "what new pools launched on Solana today." Mixes DeFiLlama (curated protocol & yield index) with GeckoTerminal (DEX pair-level data including freshly-launched pools).
+
+## Endpoints
+
+### DeFiLlama (TVL + yields + stables)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `defi.tvl_total` | 2 | Total DeFi TVL across all chains. |
+| `defi.tvl_chain` | 2 | Latest TVL for a specific chain (slug, e.g. `ethereum`). |
+| [`defi.protocols`](./defi.protocols) | 2 | List all protocols with TVL summary. |
+| `defi.protocol` | 2 | Protocol TVL detail by DeFiLlama slug. |
+| `defi.dex_volume` | 2 | DEX volume overview across protocols. |
+| `defi.fees` | 2 | Protocol fees overview. |
+| `defi.yields` | 2 | List all yield pools. |
+| `defi.yield_chart` | 2 | Historical chart for a yield pool. |
+| `defi.stablecoins` | 2 | All stablecoins with market cap and peg status. |
+| `defi.stablecoin` | 2 | Detail for one stablecoin by id. |
+
+### GeckoTerminal (DEX pairs/pools)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `dex.networks` | 4 | List all DEX networks. |
+| `dex.pair` | 4 | Single DEX pair by chain + pair address. |
+| `dex.token` | 4 | All DEX pairs for a token address across chains. |
+| `dex.search` | 4 | Search DEX pairs by symbol or name. |
+| `dex.trending_pools` | 4 | Trending DEX pools on a network. |
+| `dex.new_pools` | 4 | Newly listed DEX pools (anti-rug radar). |
+
+## Common patterns
+
+### "Best stablecoin yields with TVL > $10M"
+
+```python
+y = await call("defi.yields", {})
+# Filter client-side: pool["stablecoin"] is True, pool["tvlUsd"] > 10_000_000, sort by apy.
+```
+
+### "Is a fresh Solana token rugging?"
+
+```python
+await call("dex.new_pools", {"network": "solana"})
+# Then drill down on a specific pool with dex.pair.
+```
+
+## See also
+
+- [On-Chain](../04-onchain/overview) — to inspect contracts for the protocols and pools surfaced here.
+- [Market & Prices](../01-market-and-prices/overview) — for the token-side price of pool assets.

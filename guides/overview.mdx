@@ -1,0 +1,36 @@
+---
+title: "Guides — Use Case Templates"
+description: "Each guide is a copy-paste recipe for a common agent workflow — the tools to call, the order to"
+icon: "book-open"
+---
+
+Each guide is a copy-paste recipe for a common agent workflow — the tools to call, the order to
+call them in, the skill bundle to install, and a sample prompt to test it. They orchestrate
+multiple ASCN endpoints into a single agent loop and recommend the matching skill bundles for
+Claude Desktop / Cursor / Claude Code.
+
+| Guide | Goal | Tools used | Recommended skills |
+| --- | --- | --- | --- |
+| [Funding Arb Scanner](./funding-arb-scanner) | Scan funding-rate arbs across CEX + Hyperliquid | `signals.funding_arbitrage`, `aggregate.funding_spread`, `hl.funding` | `ascn-crypto` + `ascn-crypto-signals` + `ascn-arb-scanner` |
+| [Whale Watch](./whale-watch) | Profile a wallet across 8 EVM chains + Solana + Hyperliquid + Polymarket | `ens.reverse`, `onchain.*`, `sol.*`, `hl.*`, `prediction.user_positions` | `ascn-crypto` + `ascn-crypto-onchain` + `ascn-whale-watch` |
+| [Token Research](./token-research) | Deep-dive a token before investing | `market.coin_info`, `price.history`, `dex.search`, `defi.protocol`, `search.news`, `sentiment.fear_greed` | `ascn-crypto` + `ascn-token-research` + `ascn-crypto-research` |
+| [Rug Check](./rug-check) | Verify a token is safe before buying | `dex.search`, `dex.token`, `onchain.contract_source`, `onchain.token_transfers`, `search.news` | `ascn-crypto` + `ascn-rug-check` |
+| [Memecoin Sniper](./memecoin-sniper) | Monitor new DEX pools and alert on safe candidates | `dex.new_pools`, `onchain.contract_source`, `dex.pair` | `ascn-crypto` + `ascn-crypto-dex` + `ascn-rug-check` |
+
+## How to use these guides
+
+1. Pick the workflow that matches what you want to do.
+2. Install the recommended skill bundle:
+   ```bash
+   npx @ascn-ai/skills add --skill ascn-crypto --skill ascn-whale-watch
+   ```
+3. Drop the sample prompt into Claude Desktop / Cursor / Claude Code. The skill will pick the
+   right tools in the right order — you don't need to memorize the recipe.
+4. The "agent recipe" sections below are for when you're writing your own agent code (LangChain,
+   Agent SDK) and want to know what to wire up.
+
+## Related
+
+- [Endpoints reference](../endpoints/overview) — the per-tool docs the recipes reference.
+- [Connecting to ASCN](../mcp/connecting) — get a client set up first.
+- [Pricing](../getting-started/pricing) — credit cost per call.

@@ -1,0 +1,126 @@
+---
+title: "Rug Check"
+description: "Verify a token is safe before buying — concentration, contract verification, liquidity, dev-wallet behavior, and recent-news red flags."
+icon: "shield-alert"
+---
+
+Verify a token is safe before buying — concentration, contract verification, liquidity, dev-wallet
+behavior, and recent-news red flags.
+
+## Goal
+
+Given a token symbol or contract address, produce a safety verdict: GREEN / YELLOW / RED, with the
+specific signals that drove the verdict. Catches:
+
+- Honeypots (transfer-blocked contracts)
+- Unverified or proxy-upgradable contracts
+- Extreme holder concentration
+- Dev-wallet rugs (large recent dev sells)
+- Recent rug news
+
+## Agent recipe
+
+<Steps>
+  <Step title="Find the token. `dex.search(q=symbol)` to locate the contract">
+    **Find the token.** `dex.search(q=symbol)` to locate the contract. If multiple results, prefer
+    highest liquidity. Confirm chain + contract address.
+  </Step>
+  <Step title="Sanity-check the pair. `dex.pair(chain, pair_addr)` — pair age, liquidity loc...">
+    **Sanity-check the pair.** `dex.pair(chain, pair_addr)` — pair age, liquidity locked status,
+    24h volume. Pairs younger than 24h with <$5k liquidity are immediately RED.
+  </Step>
+  <Step title="Holder concentration. `dex.token(token_addr)` — top-holder %, total holders">
+    **Holder concentration.** `dex.token(token_addr)` — top-holder %, total holders. Top wallet
+    holding >30% (excluding LP) is a major red flag.
+  </Step>
+  <Step title="Contract verification. Parallel:">
+    **Contract verification.** Parallel:
+    - `onchain.contract_source(chain, addr)` — is the source verified? Look for mint/blacklist/pause
+      functions.
+    - `onchain.contract_abi(chain, addr)` — does the ABI expose dangerous selectors?
+  </Step>
+  <Step title="Dev-wallet behavior. `onchain.token_transfers(chain, deployer_addr)` — has th...">
+    **Dev-wallet behavior.** `onchain.token_transfers(chain, deployer_addr)` — has the deployer
+    moved tokens recently? Large sells in the last 24h are a major red flag.
+  </Step>
+  <Step title="Recent news / scam reports. `search.news(query='<symbol> rug OR scam', since=...">
+    **Recent news / scam reports.** `search.news(query="<symbol> rug OR scam", since="30d")` — any
+    community alerts in the last month?
+  </Step>
+  <Step title="Verdict. Aggregate signals into GREEN / YELLOW / RED with bullet-point justif...">
+    **Verdict.** Aggregate signals into GREEN / YELLOW / RED with bullet-point justification.
+  </Step>
+</Steps>
+
+## Recommended skill bundle
+
+```bash
+npx @ascn-ai/skills add \
+  --skill ascn-crypto \
+  --skill ascn-rug-check
+```
+
+| Skill | What it adds |
+| --- | --- |
+| `ascn-crypto` | Base domain knowledge. |
+| `ascn-rug-check` | The safety-check playbook — thresholds for concentration, common dangerous selectors, scoring rubric. |
+
+## Sample prompt
+
+> Is `$XYZ` a rug? Contract `0xabc...` on Base. Give me a verdict and the signals behind it.
+
+## Expected output (shape)
+
+```
+Verdict: RED
+
+Reasons:
+- Contract source NOT verified on Base — cannot inspect mint/blacklist logic.
+- Top wallet holds 47% of supply (excluding LP). Major rug risk.
+- Deployer wallet moved 8% of supply to a CEX hot wallet 14 hours ago.
+- Pair created 36 hours ago. Liquidity NOT locked.
+- One community alert thread on Reddit, dated 2 days ago.
+
+Recommendation: Do not buy. If long, exit.
+```
+
+## Caveats
+
+- **Source-verified does NOT mean safe.** Verified contracts can still contain mint/pause/blacklist
+  functions. The agent reads the source and flags dangerous selectors specifically.
+- **LP concentration is a separate concern from holder concentration.** Top holder including LPs
+  is fine if the LP is locked or burned. Always exclude LP from the top-holder calculation.
+- **goplus.token_check is on the roadmap.** A future tool will fold GoPlus / TokenSniffer scoring
+  into a single call. Until then the recipe above is the manual equivalent.
+- **No news ≠ safe.** New tokens with no news coverage are simply early. Weight on-chain signals
+  over news for tokens <30 days old.
+
+## Code: rug-check pipeline in Python
+
+```python
+import asyncio, httpx
+
+API = "https://api.ascn.ai/mcp/tool"
+HEAD = {"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"}
+
+async def call(client, tool, args):
+    r = await client.post(API, headers=HEAD, json={"tool": tool, "args": args})
+    return r.json()
+
+async def rug_check(chain, token_addr, symbol):
+    async with httpx.AsyncClient(timeout=15) as c:
+        token, src, news = await asyncio.gather(
+            call(c, "dex.token", {"chain": chain, "address": token_addr}),
+            call(c, "onchain.contract_source", {"chain": chain, "address": token_addr}),
+            call(c, "search.news", {"query": f"{symbol} rug OR scam", "since": "30d"}),
+        )
+        # caller assembles verdict from the three responses
+        return {"holders": token, "source": src, "news": news}
+
+print(asyncio.run(rug_check("base", "0xabc...", "XYZ")))
+```
+
+## Related guides
+
+- [Memecoin Sniper](./memecoin-sniper) — wraps rug-check around a new-pool feed for live filtering.
+- [Token Research](./token-research) — once a token passes rug-check, dig into fundamentals.

@@ -1,0 +1,68 @@
+---
+title: "price.history"
+description: "Historical USD price chart for the last N days."
+icon: "circle-dot"
+---
+
+> Historical USD price chart for the last N days.
+
+<Note>
+**Tier:** LIGHT (1 credit) · **Source category:** `market` · **Rate-limit consideration:** same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+When you need a time series for charting, backtesting, or computing realized volatility / drawdown. CoinGecko granularity is automatic: ≤1d → 5-minute, ≤90d → hourly, >90d → daily.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `coin` | string | yes | — | CoinGecko coin id (e.g. `ethereum`). |
+| `days` | integer | no | `30` | Lookback window (1, 7, 14, 30, 90, 180, 365, or `max`). |
+| `vs` | string | no | `usd` | Quote currency. |
+
+## Response
+
+```json
+{
+  "data": {
+    "prices": [[1714435200000, 3120.4], [1714438800000, 3128.7], ...],
+    "market_caps": [[1714435200000, 375000000000], ...],
+    "total_volumes": [[1714435200000, 14000000000], ...]
+  },
+  "source": "market",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+Each inner array is `[unix_ms, value]`. Length depends on `days` (e.g. 30d ≈ 720 hourly points).
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("price.history", {"coin": "ethereum", "days": 30})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"price.history","arguments":{"coin":"ethereum","days":30}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    unknown coin id or invalid `days` value.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `price.ohlcv` — same window but candle-shaped (open/high/low/close).
+- `exchange.ohlcv` — per-venue candles when you need execution-realistic data.

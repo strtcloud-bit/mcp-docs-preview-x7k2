@@ -1,0 +1,109 @@
+---
+title: "Funding Arb Scanner"
+description: "Continuously scan funding-rate arbitrage opportunities across CEX perp markets + Hyperliquid for a watchlist of coins. Surface only the spreads worth acting on, cross-check them against the underlying"
+icon: "scale"
+---
+
+Continuously scan funding-rate arbitrage opportunities across CEX perp markets + Hyperliquid for a
+watchlist of coins. Surface only the spreads worth acting on, cross-check them against the
+underlying venues, and rank by quality.
+
+## Goal
+
+Given a watchlist of coins, return a ranked list of funding-rate arbitrage opportunities — long
+spot / short perp (or long one venue's perp / short another's perp) — where the funding spread
+exceeds a threshold and the upstream venues are healthy.
+
+## Agent recipe
+
+<Steps>
+  <Step title="Call `signals.funding_arbitrage(coins=[...])` to get the pre-aggregated ranke...">
+    Call `signals.funding_arbitrage(coins=[...])` to get the pre-aggregated ranked list across all
+    supported venues. The signal already filters out unhealthy upstreams and ranks by quality.
+  </Step>
+  <Step title="Filter the rows by `verdict ≥ OK` (skip `WARN` and `BAD`)">
+    Filter the rows by `verdict ≥ OK` (skip `WARN` and `BAD`).
+  </Step>
+  <Step title="For the top 3 candidates, cross-check by parallel-calling:">
+    For the top 3 candidates, cross-check by parallel-calling:
+    - `aggregate.funding_spread(coin)` — the underlying CEX side
+    - `hl.funding(symbol)` — the Hyperliquid side
+  </Step>
+  <Step title="Confirm the spread is still live (within 60 seconds of the signal timestamp)...">
+    Confirm the spread is still live (within 60 seconds of the signal timestamp) and the venues are
+    tradable. Surface the survivors to the user.
+  </Step>
+</Steps>
+
+## Recommended skill bundle
+
+```bash
+npx @ascn-ai/skills add \
+  --skill ascn-crypto \
+  --skill ascn-crypto-signals \
+  --skill ascn-arb-scanner
+```
+
+| Skill | What it adds |
+| --- | --- |
+| `ascn-crypto` | Base crypto domain knowledge — venue names, symbol conventions, instrument types. |
+| `ascn-crypto-signals` | Knows when to reach for `signals.*` tools instead of fanning out manually. |
+| `ascn-arb-scanner` | The funding/basis arb playbook — thresholds, common pitfalls, position-sizing notes. |
+
+## Sample prompt
+
+Drop this into Claude Desktop / Cursor / Claude Code with the skills above installed:
+
+> Scan funding arb on the top-10 perp coins right now. Filter to spreads >25 bps annualized.
+> For the top 3, double-check the venues are live and quote me the trade.
+
+## Expected output
+
+| Coin | Long venue | Short venue | Spread (bps) | Verdict | Notes |
+| ---: | --- | --- | ---: | --- | --- |
+| HYPE | binance (spot) | hyperliquid (perp) | 87 | OK | spread held for 4h+ |
+| SOL  | binance (perp) | bybit (perp) | 41 | OK | watch SOL ETF flow |
+| ARB  | okx (perp) | hyperliquid (perp) | 33 | OK | low OI on okx — size carefully |
+
+## Caveats
+
+- **Same-window discount.** The 3-minute window cache means a re-scan within 180s costs nothing
+  extra. Run polls on a 3-minute cadence for free continuous coverage.
+- **Upstream availability propagates.** When a venue is down the row's verdict drops to `BAD`. Do
+  not retry — wait for the next window.
+- **Funding settlement timing.** CEX venues settle funding hourly, 4-hourly, or 8-hourly depending
+  on the venue. Hyperliquid settles continuously. A spread that looks 80 bps annualized may pay
+  zero if you flip out before the next CEX funding settlement. The `verdict` field accounts for
+  this; trust it.
+
+## Code: poll loop in Python
+
+```python
+import asyncio, httpx, time
+
+API = "https://api.ascn.ai/mcp/tool"
+HEAD = {"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"}
+
+async def call(client, tool, args):
+    r = await client.post(API, headers=HEAD, json={"tool": tool, "args": args})
+    return r.json()
+
+async def scan(coins):
+    async with httpx.AsyncClient(timeout=10) as c:
+        sig = await call(c, "signals.funding_arbitrage", {"coins": coins})
+        top = [r for r in sig["data"]["rows"] if r["verdict"] in ("OK", "GOOD")][:3]
+        # cross-check the top 3 in parallel
+        checks = await asyncio.gather(*[
+            call(c, "aggregate.funding_spread", {"coin": r["coin"]}) for r in top
+        ])
+        return list(zip(top, checks))
+
+while True:
+    print(asyncio.run(scan(["BTC","ETH","SOL","HYPE","ARB","OP","AVAX","SUI","TIA","INJ"])))
+    time.sleep(180)
+```
+
+## Related guides
+
+- [Whale Watch](./whale-watch) — see what large funding-arb traders are positioned in.
+- [Endpoints: signals](../endpoints/overview) — full reference for `signals.*` tools.

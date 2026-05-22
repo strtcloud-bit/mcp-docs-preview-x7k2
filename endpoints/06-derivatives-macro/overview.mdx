@@ -1,0 +1,91 @@
+---
+title: "Derivatives Macro"
+description: "The structural derivatives view: open interest, funding rates, liquidations, options, ETF flows, top-trader positioning — broken down by venue and historical."
+icon: "activity"
+---
+
+> The structural derivatives view: open interest, funding rates, liquidations, options, ETF flows, top-trader positioning — broken down by venue and historical.
+
+## Use case
+
+For agents building macro derivative dashboards or doing positioning analysis. Coinglass gives the curated cross-venue view; the `raw.*` tools surface specific public endpoints (Binance, Bybit, OKX, Deribit) when you need granularity Coinglass doesn't expose.
+
+## Endpoints
+
+### Coinglass (curated)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| [`coinglass.oi_by_exchange`](./coinglass.oi_by_exchange) | 2 | OI for a perp broken down by every CEX. |
+| `coinglass.funding_by_exchange` | 2 | Current funding rate per exchange side-by-side. |
+| `coinglass.long_short_ratio` | 2 | Global L/S account ratio history. |
+| `coinglass.options_info` | 2 | Options OI, volume, put/call ratio for BTC/ETH. |
+| `coinglass.btc_etf_flows` | 2 | US spot BTC ETF daily flows. |
+| `coinglass.eth_etf_flows` | 2 | US spot ETH ETF daily flows. |
+| `coinglass.fear_greed_history` | 2 | F&G index history. |
+| `coinglass.liquidations_history` | 4 | Aggregated liquidation history (long+short bars). |
+| `coinglass.liquidations_by_exchange` | 4 | Liquidations grouped by exchange. |
+| `coinglass.liquidations_top_coins` | 4 | Top coins by total liquidations. |
+
+### Binance raw
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `raw.binance_oi_history` | 2 | `sumOpenInterest` historical samples. |
+| `raw.binance_global_long_short` | 2 | Global L/S account ratio history. |
+| `raw.binance_top_long_short` | 2 | TOP traders (account) L/S — smart money positioning. |
+| `raw.binance_top_long_short_positions` | 2 | TOP traders weighted by POSITION size — strongest smart-money signal. |
+| `raw.binance_taker_long_short` | 2 | Taker buy/sell volume ratio history. |
+| `raw.binance_premium_index` | 2 | Current premium index — (perp - index) / index. |
+| `raw.binance_basis` | 2 | Basis history (perp vs spot). |
+
+### Bybit raw
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `raw.bybit_account_ratio` | 2 | Long/short account ratio history. |
+| `raw.bybit_open_interest` | 2 | OI history. |
+| `raw.bybit_insurance_pool` | 2 | Insurance fund balance per coin. |
+
+### OKX raw
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `raw.okx_liquidations` | 4 | Recent public liquidation orders. |
+| `raw.okx_long_short_ratio` | 2 | Long/short account ratio. |
+| `raw.okx_options_oi_volume` | 2 | Options OI + volume history. |
+| `raw.okx_options_pcr` | 2 | Options put/call ratio. |
+
+### Deribit raw
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `raw.deribit_book_summary` | 4 | Full options book (every strike + expiry). |
+| `raw.deribit_dvol` | 2 | Volatility index history (DVOL = crypto's VIX). |
+
+## Common patterns
+
+### "Where's the OI most concentrated for BTC?"
+
+```python
+await call("coinglass.oi_by_exchange", {"coin": "BTC"})
+```
+
+### "Have ETFs been net buying this week?"
+
+```python
+flows = await call("coinglass.btc_etf_flows", {})
+# Sum data[-7:] for the rolling weekly view.
+```
+
+### "Smart-money positioning skew on Binance"
+
+```python
+# Top trader position weighting is the strongest of the 3 Binance L/S signals.
+await call("raw.binance_top_long_short_positions", {"symbol": "BTCUSDT", "period": "1h"})
+```
+
+## See also
+
+- [Signals & Aggregators](../08-signals-and-aggregators/overview) — `signals.smart_positioning` and `signals.funding_zscore` consume these endpoints and surface interpretable buy/sell signals.
+- [CEX Trading](../02-cex-trading/overview) — `exchange.funding_rate` for single-venue snapshots.

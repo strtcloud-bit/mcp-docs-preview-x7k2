@@ -1,0 +1,62 @@
+---
+title: "API Endpoints"
+description: "ASCN exposes ~150 endpoints across 8 use-case groups. Every endpoint returns the same envelope:"
+icon: "list"
+---
+
+ASCN exposes ~150 endpoints across **8 use-case groups**. Every endpoint returns the same envelope:
+
+```json
+{
+  "data": <tool-specific payload>,
+  "source": "<category>",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+Transport is MCP-over-SSE (`https://api.ascn.ai/sse`) for hosted use, or stdio for local. Auth is a bearer token issued in the [Cabinet](https://ascn.ai/cabinet). Pricing is credit-metered (LIGHT=1, STANDARD=2, HEAVY=4). Identical calls within a 180-second window cost 0 credits.
+
+For wire-protocol details, error codes, and the SSE handshake, see [`../mcp/`](../mcp/overview).
+
+## Use-case groups
+
+| # | Group | Tools | Best for |
+| - | ----- | ----- | -------- |
+| 01 | [Market & Prices](./01-market-and-prices/overview) | 14 | Spot price, OHLCV, global market, trending coins. |
+| 02 | [CEX Trading](./02-cex-trading/overview) | 18 | Order books, tickers, funding, swap routing across 8 venues. |
+| 03 | [Perp DEXes](./03-perp-dexes/overview) | 30 | Hyperliquid, dYdX, GMX, Drift, Vertex, Aster — markets + user state. |
+| 04 | [On-Chain](./04-onchain/overview) | 15 | EVM + Solana balances, transactions, contract source, ENS. |
+| 05 | [DeFi](./05-defi/overview) | 16 | TVL, yields, DEX pools, stablecoins. |
+| 06 | [Derivatives Macro](./06-derivatives-macro/overview) | 26 | Open interest, liquidations, funding, options, ETF flows. |
+| 07 | [Prediction Markets](./07-prediction-markets/overview) | 16 | Polymarket markets, holders, user positions. |
+| 08 | [Signals & Aggregators](./08-signals-and-aggregators/overview) | 16 | Funding/basis arbitrage, smart-money divergence, cross-venue consensus. |
+
+## `source` categories
+
+The upstream provider is obscured in the response envelope. The `source` field returns one of these 14 labels:
+
+| Category | What feeds it |
+| -------- | ------------- |
+| `market` | Market data index (price/market) |
+| `exchange` | CEX market data across 8 venues |
+| `defi` | DeFi index (TVL, yields, fees, stablecoins) |
+| `onchain` | EVM explorers (8 chains) + Solana RPC |
+| `derivatives` | Funding/OI/liquidations/options/ETF flows |
+| `dex` | DEX pair/pool/token data |
+| `prediction` | Polymarket |
+| `oracle` | Pyth |
+| `identity` | ENS |
+| `search` | Neural web search |
+| `sentiment` | Fear & greed |
+| `signals` | Interpreted derived signals |
+| `aggregate` | Cross-venue aggregations |
+| `perp-dex` | On-chain perp DEXes (HL, dYdX, GMX, Drift, Vertex, Aster) |
+
+## Conventions used in these docs
+
+- **Tier** — `LIGHT` (1 credit), `STANDARD` (2 credits), `HEAVY` (4 credits), `GATED` (0 credits unless a user-supplied API key is configured).
+- **Cached** — `cached: true` in the envelope means the response came from our 180s cache (free).
+- **Examples** marked `(example, structure-only)` are illustrative; live responses will have current data and timestamps.
+
+See also: [Wire protocol & errors](../mcp/overview), [Guides](../guides/overview), [Getting started](../getting-started/overview).

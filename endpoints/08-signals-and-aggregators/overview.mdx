@@ -1,0 +1,80 @@
+---
+title: "Signals & Aggregators"
+description: "ASCN's unique layer: interpreted trading signals and cross-venue aggregations. No Nansen / Coinglass analog — these tools combine multiple upstreams in one call and return a buy/sell-flavored interpre"
+icon: "radio"
+---
+
+> ASCN's unique layer: interpreted trading signals and cross-venue aggregations. No Nansen / Coinglass analog — these tools combine multiple upstreams in one call and return a buy/sell-flavored interpretation.
+
+## Use case
+
+For agents that want *answers*, not just *data*. Where the other groups return raw observations, this group's outputs already encode an opinion: "EXTREME_LONG: short squeeze risk," "smart money is +12% net long vs retail," "annualized basis is 8.2% — above risk-free rate." Wraps tools across the derivatives, exchange, perp-dex, and search categories.
+
+## Endpoints
+
+### Signals (interpreted)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| [`signals.funding_arbitrage`](./signals.funding_arbitrage) | 4 | Top funding-rate arbitrage opportunities across venues. |
+| `signals.basis_arbitrage` | 4 | Perp-vs-spot basis arb (cash-and-carry) opportunities. |
+| `signals.funding_zscore` | 4 | Z-score of current funding vs 90 most recent samples. |
+| `signals.long_short_extreme` | 4 | Whether L/S positioning is at a contrarian extreme. |
+| `signals.oi_change_vs_price` | 4 | OI level vs 24h price action — fresh longs vs shorts. |
+| `signals.smart_positioning` | 4 | Top-trader L/S vs global L/S on Binance — divergence = edge. |
+| `signals.liquidation_pulse` | 4 | 24h liquidation/squeeze proxy via OI + price range. |
+
+### Aggregators (cross-venue)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `aggregate.ticker_consensus` | 4 | Best bid/ask + VWAP across all venues. |
+| `aggregate.oi_total` | 4 | Total OI across CEX + Hyperliquid + per-venue breakdown. |
+| `aggregate.funding_spread` | 4 | Funding rate across all venues with min/max + spread. |
+| `aggregate.basis` | 4 | Perp vs spot basis across venues — sorted. |
+| `aggregate.taker_pressure` | 4 | Aggregated taker buy vs sell volume (24h). |
+| `aggregate.long_short_consensus` | 4 | L/S ratio averaged across venues. |
+
+### Search
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `search.web` | 1 | Neural web search via Exa. |
+| `search.news` | 1 | News-source-filtered search with `since` date. |
+| `search.contents` | 1 | Full article text for a list of URLs. |
+
+## Common patterns
+
+### "Where can I farm funding right now?"
+
+```python
+await call("signals.funding_arbitrage", {"min_apr": 0.10})
+# Returns sorted opportunities with "long X on venue A, short Y on venue B" instructions.
+```
+
+### "Is BTC funding extended?"
+
+```python
+await call("signals.funding_zscore", {"coin": "BTC"})
+# |z| > 2.5 historically reverts within 4-12h.
+```
+
+### "What does smart money think about ETH right now?"
+
+```python
+await call("signals.smart_positioning", {"coin": "ETH"})
+# >+10% = smart bullish, <-10% = smart bearish.
+```
+
+### "Best execution price for BTC across all venues"
+
+```python
+await call("aggregate.ticker_consensus", {"coin": "BTC"})
+# One call, fans out internally. Cheaper than 8 separate ticker calls.
+```
+
+## See also
+
+- [Derivatives Macro](../06-derivatives-macro/overview) — the raw data feeds these signals consume.
+- [CEX Trading](../02-cex-trading/overview) — single-venue order books to follow up on signal-flagged opportunities.
+- [Perp DEXes](../03-perp-dexes/overview) — funding arbitrage paths often involve on-chain perps.

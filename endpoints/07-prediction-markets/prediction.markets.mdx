@@ -1,0 +1,94 @@
+---
+title: "prediction.markets"
+description: "List Polymarket prediction markets."
+icon: "circle-dot"
+---
+
+> List Polymarket prediction markets.
+
+<Note>
+**Tier:** HEAVY (4 credits) · **Source category:** `prediction` · **Rate-limit consideration:** same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+The starting point for any Polymarket-flavored agent. Returns a paginated list of markets — agents typically filter by category (`politics`, `sports`, `crypto`) or sort by 24h volume to surface what's interesting right now.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `limit` | integer | no | `50` | Page size (max 500). |
+| `offset` | integer | no | `0` | Pagination offset. |
+| `active` | boolean | no | `true` | Only return active (open, tradable) markets. |
+| `category` | string | no | — | Filter by category tag (e.g. `politics`). |
+
+## Response
+
+```json
+{
+  "data": [
+    {
+      "id": "0x1234...",
+      "condition_id": "0xabcd...",
+      "question": "Will the Fed cut rates in June 2026?",
+      "slug": "fed-rate-cut-june-2026",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": ["0.62", "0.38"],
+      "volume_24h": 412000.0,
+      "liquidity": 850000.0,
+      "end_date": "2026-06-15T00:00:00Z",
+      "clob_token_ids": ["12345...", "67890..."]
+    },
+    ...
+  ],
+  "source": "prediction",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data[].condition_id` — needed for `prediction.market_trades` and `prediction.market_holders`.
+- `data[].outcome_prices` — current Yes/No probability as a 0-1 string.
+- `data[].clob_token_ids` — token ids needed for `prediction.market_orderbook` / `prediction.token_prices`.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("prediction.markets", {"category": "politics", "limit": 25})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"prediction.markets","arguments":{"limit":25}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    invalid `limit` (must be 1-500) or unknown category.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    Polymarket throttled us; back off.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    Polymarket gamma API 5xx.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    prediction index in cooldown; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `prediction.market` — full detail for one market.
+- `prediction.market_orderbook` — CLOB depth for an outcome token.
+- `prediction.market_holders` — top YES/NO holders ("whales betting on this").

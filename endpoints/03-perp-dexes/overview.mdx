@@ -1,0 +1,98 @@
+---
+title: "Perp DEXes"
+description: "On-chain perpetual exchanges — Hyperliquid, dYdX v4, GMX v2, Drift v2, Vertex, Aster. Markets, funding, candles, order books, and user state across all six venues."
+icon: "trending-up"
+---
+
+> On-chain perpetual exchanges — Hyperliquid, dYdX v4, GMX v2, Drift v2, Vertex, Aster. Markets, funding, candles, order books, and user state across all six venues.
+
+## Use case
+
+For agents tracking on-chain perp positioning — funding-rate arb across DEXes, user PnL monitoring for a specific wallet, or surfacing market-microstructure signals (book depth, mark-vs-oracle drift). All endpoints are keyless reads against public RPCs / venue APIs.
+
+## Endpoints
+
+### Hyperliquid
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `hl.markets` | 1 | List Hyperliquid perpetual markets (universe metadata). |
+| `hl.funding` | 1 | Funding rate + mark price for a coin. |
+| `hl.orderbook` | 1 | L2 orderbook snapshot. |
+| `hl.user_state` | 2 | Full account state for an address. |
+| `hl.positions` | 2 | Open positions for an address. |
+| `hl.fills` | 2 | Recent fills (trade history) for an address. |
+
+### dYdX v4
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `perpdex.dydx_markets` | 1 | List all v4 perpetual markets. |
+| `perpdex.dydx_ticker` | 1 | Market detail for one market (e.g. `BTC-USD`). |
+| `perpdex.dydx_funding` | 2 | Historical funding rates. |
+| `perpdex.dydx_candles` | 2 | OHLCV candles. |
+| [`perpdex.dydx_orderbook`](./perpdex.dydx_orderbook) | 4 | L2 orderbook snapshot. |
+| `perpdex.dydx_user` | 4 | User subaccount #0 — positions, equity, orders. |
+
+### GMX v2
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `perpdex.gmx_markets` | 1 | All tickers + global stats. |
+| `perpdex.gmx_ticker` | 1 | Ticker for a token symbol. |
+| `perpdex.gmx_stats` | 1 | Global stats — 24h volume, fees, OI. |
+| `perpdex.gmx_signed_prices` | 1 | Oracle-verifiable execution prices. |
+| `perpdex.gmx_candles` | 2 | OHLCV candles. |
+
+### Drift v2 (Solana)
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `perpdex.drift_markets` | 1 | List Drift perp markets. |
+| `perpdex.drift_ticker` | 1 | Market detail by index. |
+| `perpdex.drift_funding` | 2 | Funding rate history. |
+| `perpdex.drift_candles` | 2 | OHLCV candles. |
+| `perpdex.drift_orderbook` | 4 | L2 orderbook snapshot. |
+| `perpdex.drift_user` | 4 | User snapshot — positions, balances, PnL. |
+
+### Vertex
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `perpdex.vertex_products` | 1 | List Vertex products. |
+| `perpdex.vertex_ticker` | 1 | Product ticker. |
+| `perpdex.vertex_candles` | 2 | OHLCV candles. |
+| `perpdex.vertex_orderbook` | 4 | L2 orderbook. |
+| `perpdex.vertex_user` | 4 | User snapshot. |
+
+### Aster
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `perpdex.aster_markets` | 1 | List Aster perp markets. |
+| `perpdex.aster_ticker` | 1 | Market ticker. |
+| `perpdex.aster_funding` | 2 | Funding history. |
+| `perpdex.aster_candles` | 2 | OHLCV candles. |
+| `perpdex.aster_orderbook` | 4 | L2 orderbook. |
+
+## Common patterns
+
+### "What's a specific Hyperliquid whale doing right now?"
+
+```python
+await call("hl.positions", {"address": "0xabc..."})
+```
+
+### "Funding rate gap between dYdX and Hyperliquid on BTC"
+
+```python
+await asyncio.gather(
+    call("hl.funding", {"coin": "BTC"}),
+    call("perpdex.dydx_ticker", {"market": "BTC-USD"}),
+)
+```
+
+## See also
+
+- [CEX Trading](../02-cex-trading/overview) — Binance/Bybit funding for full CEX-vs-DEX comparison.
+- [Signals & Aggregators](../08-signals-and-aggregators/overview) — `signals.funding_arbitrage` ranks the best venue spread automatically.

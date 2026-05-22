@@ -1,0 +1,125 @@
+---
+title: "Token Research"
+description: "Deep-dive a token before investing — fundamentals, price action, on-chain liquidity, DeFi integrations, news coverage, and current market sentiment in one prompt."
+icon: "search"
+---
+
+Deep-dive a token before investing — fundamentals, price action, on-chain liquidity, DeFi
+integrations, news coverage, and current market sentiment in one prompt.
+
+## Goal
+
+Given a token symbol or coin ID, produce a research brief covering:
+
+- What the project is and what category it sits in
+- 30-day price action with key levels
+- DEX liquidity, top pools, recent volume trends
+- DeFi protocol stats (if applicable) — TVL, fees, treasury
+- News from the last 7 days, with extracted summaries
+- Current crypto-market sentiment (fear/greed)
+
+## Agent recipe
+
+<Steps>
+  <Step title="Fundamentals. `market.coin_info(coin_id)` — description, categories, links, A...">
+    **Fundamentals.** `market.coin_info(coin_id)` — description, categories, links, ATH/ATL.
+  </Step>
+  <Step title="Price action. Parallel:">
+    **Price action.** Parallel:
+    - `price.get(coin_id)` — current spot
+    - `price.history(coin_id, days=30)` — 30-day OHLC
+  </Step>
+  <Step title="DEX liquidity. `dex.search(q=symbol)` — top pairs across all chains, sorted b...">
+    **DEX liquidity.** `dex.search(q=symbol)` — top pairs across all chains, sorted by liquidity.
+    Pick the top 3 pairs and call `dex.pair(chain, pair_addr)` on each for depth detail.
+  </Step>
+  <Step title="DeFi integration (if applicable). If the token belongs to a known DeFi protoc...">
+    **DeFi integration (if applicable).** If the token belongs to a known DeFi protocol, call
+    `defi.protocol(slug)` for TVL trend, fees, treasury.
+  </Step>
+  <Step title="News. `search.news(query=symbol, since='7d')` for the last week's headlines,...">
+    **News.** `search.news(query=symbol, since="7d")` for the last week's headlines, then
+    `search.contents(urls=[...])` on the top 3 for full-text summaries.
+  </Step>
+  <Step title="Market sentiment. `sentiment.fear_greed()` for the macro mood">
+    **Market sentiment.** `sentiment.fear_greed()` for the macro mood.
+  </Step>
+  <Step title="Synthesize. Bull case, bear case, key risks, one-line recommendation">
+    **Synthesize.** Bull case, bear case, key risks, one-line recommendation.
+  </Step>
+</Steps>
+
+## Recommended skill bundle
+
+```bash
+npx @ascn-ai/skills add \
+  --skill ascn-crypto \
+  --skill ascn-token-research \
+  --skill ascn-crypto-research
+```
+
+| Skill | What it adds |
+| --- | --- |
+| `ascn-crypto` | Base domain knowledge. |
+| `ascn-token-research` | The token-deep-dive playbook — what sections, what order, what to flag. |
+| `ascn-crypto-research` | News + content extraction patterns, sentiment integration. |
+
+## Sample prompt
+
+> Deep dive on $TIA. Cover fundamentals, 30-day price action, DEX liquidity, recent news,
+> and give me a bull case and a bear case.
+
+## Expected output (shape)
+
+A structured brief:
+
+1. **What is it?** 2-3 sentence project summary, category, key links.
+2. **Price action.** Current spot, 30-day high/low, % from ATH, key levels.
+3. **Liquidity.** Top 3 DEX pairs, total DEX liquidity, recent 24h volume.
+4. **DeFi stats.** TVL trend, fees (if a DeFi protocol).
+5. **News (last 7 days).** Top 3-5 headlines with one-line summaries.
+6. **Sentiment.** Current fear/greed index, what that implies.
+7. **Bull case / bear case / risks.**
+
+## Caveats
+
+- **CoinGecko vs CMC IDs differ.** Always start with `market.coin_info` to confirm the canonical
+  ID. If `dex.search` returns multiple tokens with the same symbol, use contract addresses to
+  disambiguate, not symbols.
+- **News quality varies.** `search.news` returns a wide net. The agent should weight reputable
+  outlets and discard low-signal aggregators. `search.contents` lets it read the full article
+  before quoting.
+- **Sentiment is macro, not per-token.** `sentiment.fear_greed` describes the broad crypto market.
+  For token-specific sentiment, fall back to `search.news` headline tone.
+
+## Code: minimal research call in Python
+
+```python
+import asyncio, httpx
+
+API = "https://api.ascn.ai/mcp/tool"
+HEAD = {"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"}
+
+async def call(client, tool, args):
+    r = await client.post(API, headers=HEAD, json={"tool": tool, "args": args})
+    return r.json()
+
+async def research(coin_id, symbol):
+    async with httpx.AsyncClient(timeout=20) as c:
+        info, price, hist, dex, news, mood = await asyncio.gather(
+            call(c, "market.coin_info", {"coin_id": coin_id}),
+            call(c, "price.get", {"coin_id": coin_id}),
+            call(c, "price.history", {"coin_id": coin_id, "days": 30}),
+            call(c, "dex.search", {"q": symbol}),
+            call(c, "search.news", {"query": symbol, "since": "7d"}),
+            call(c, "sentiment.fear_greed", {}),
+        )
+        return {"info": info, "price": price, "history": hist, "dex": dex, "news": news, "mood": mood}
+
+print(asyncio.run(research("celestia", "TIA")))
+```
+
+## Related guides
+
+- [Rug Check](./rug-check) — for tokens not yet on CoinGecko, start there instead.
+- [Whale Watch](./whale-watch) — once you find a token, see who else is holding it.

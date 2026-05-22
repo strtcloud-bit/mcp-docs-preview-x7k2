@@ -1,0 +1,88 @@
+---
+title: "perpdex.dydx_orderbook"
+description: "L2 orderbook snapshot for a dYdX v4 perpetual market."
+icon: "circle-dot"
+---
+
+> L2 orderbook snapshot for a dYdX v4 perpetual market.
+
+<Note>
+**Tier:** HEAVY (4 credits) · **Source category:** `perp-dex` · **Rate-limit consideration:** same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+For agents that need real on-chain depth on dYdX v4 — slippage estimation, large-order routing analysis, or market-maker spread monitoring. Returns the full L2 book; downstream code can truncate to whatever depth it needs.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `market` | string | yes | — | dYdX market id (e.g. `BTC-USD`, `ETH-USD`). |
+
+## Response
+
+```json
+{
+  "data": {
+    "market": "BTC-USD",
+    "bids": [
+      {"price": "67234.4", "size": "1.2401"},
+      {"price": "67234.0", "size": "3.0500"},
+      ...
+    ],
+    "asks": [
+      {"price": "67234.6", "size": "0.8800"},
+      {"price": "67235.0", "size": "2.1200"},
+      ...
+    ]
+  },
+  "source": "perp-dex",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data.bids[]` / `data.asks[]` — sorted; best price first.
+- `data.bids[].price` / `.size` — string-encoded decimals to avoid float drift on chain values.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("perpdex.dydx_orderbook", {"market": "BTC-USD"})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"perpdex.dydx_orderbook","arguments":{"market":"BTC-USD"}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    unknown market id. Check `perpdex.dydx_markets`.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    dYdX indexer throttled us; back off.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    indexer 5xx or timeout.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    dYdX circuit-breakered; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `perpdex.dydx_markets` — discover valid market ids.
+- `perpdex.dydx_ticker` — top-of-book only (cheaper, LIGHT).
+- `exchange.orderbook` — for CEX-side comparison.

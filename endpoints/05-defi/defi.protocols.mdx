@@ -1,0 +1,102 @@
+---
+title: "defi.protocols"
+description: "List all DeFi protocols indexed with TVL summary."
+icon: "circle-dot"
+---
+
+> List all DeFi protocols indexed with TVL summary.
+
+<Note>
+**Tier:** STANDARD (2 credits) · **Source category:** `defi` · **Rate-limit consideration:** same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+The "give me everything" call — useful for ranking, filtering by category/chain, or surfacing the top-N protocols by TVL. For one specific protocol, use `defi.protocol` (cheaper given the smaller payload, same tier).
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| (none) | — | — | — | This endpoint takes no arguments. Filter client-side. |
+
+## Response
+
+```json
+{
+  "data": [
+    {
+      "slug": "aave-v3",
+      "name": "Aave V3",
+      "category": "Lending",
+      "chains": ["Ethereum", "Arbitrum", "Optimism", "Polygon", "Base"],
+      "tvl": 12500000000.0,
+      "change_1d": 0.42,
+      "change_7d": 2.15,
+      "mcap": 1450000000.0
+    },
+    {
+      "slug": "lido",
+      "name": "Lido",
+      "category": "Liquid Staking",
+      "chains": ["Ethereum"],
+      "tvl": 31000000000.0,
+      "change_1d": 0.18,
+      "change_7d": 1.02,
+      "mcap": 1800000000.0
+    },
+    ...
+  ],
+  "source": "defi",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data[].slug` — DeFiLlama protocol slug (use this with `defi.protocol`).
+- `data[].tvl` — total value locked, USD.
+- `data[].change_1d` / `change_7d` — TVL percent change.
+- `data[].chains` — list of chains the protocol operates on.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("defi.protocols", {})
+# Top 10 lending by TVL:
+top = sorted(
+    (p for p in r.content if p["category"] == "Lending"),
+    key=lambda p: p["tvl"], reverse=True,
+)[:10]
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"defi.protocols","arguments":{}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    DeFiLlama throttled us; back off.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    DeFiLlama 5xx.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    defi index in cooldown; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `defi.protocol` — single protocol detail (historical TVL chart).
+- `defi.tvl_chain` — TVL aggregated by chain.
+- `defi.dex_volume` / `defi.fees` — economic activity, not just deposits.

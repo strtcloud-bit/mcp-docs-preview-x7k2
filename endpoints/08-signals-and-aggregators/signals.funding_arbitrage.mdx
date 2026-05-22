@@ -1,0 +1,106 @@
+---
+title: "signals.funding_arbitrage"
+description: "Top funding-rate arbitrage opportunities across CEX + on-chain perp venues. Returns a sorted list with explicit \"long on venue A, short on venue B\" recommendations."
+icon: "circle-dot"
+---
+
+> Top funding-rate arbitrage opportunities across CEX + on-chain perp venues. Returns a sorted list with explicit "long on venue A, short on venue B" recommendations.
+
+<Note>
+**Tier:** HEAVY (4 credits) · **Source category:** `signals` · **Rate-limit consideration:** fan-out across multiple upstreams; same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+The "where can I farm funding right now" endpoint. Funding-rate arbitrage = long the leg with negative (or low) funding, short the leg with positive (or high) funding, hedge market exposure, collect the spread. Output is already filtered, ranked, and annualized.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `min_apr` | float | no | `0.05` | Minimum annualized spread to include (0.05 = 5% APR). |
+| `coins` | array[string] | no | top 30 by OI | Limit scan to specific coins (e.g. `["BTC", "ETH", "SOL"]`). |
+| `include_dex` | boolean | no | `true` | Include on-chain perp venues (Hyperliquid, dYdX, GMX). |
+
+## Response
+
+```json
+{
+  "data": {
+    "opportunities": [
+      {
+        "coin": "ARB",
+        "long_venue": "binance",
+        "long_funding": -0.00012,
+        "short_venue": "hyperliquid",
+        "short_funding": 0.00035,
+        "spread_8h": 0.00047,
+        "annualized": 0.514,
+        "notes": "ARB funding inverted — Binance pays longs, HL charges longs."
+      },
+      {
+        "coin": "TIA",
+        "long_venue": "bybit",
+        "long_funding": 0.0001,
+        "short_venue": "binance",
+        "short_funding": 0.00045,
+        "spread_8h": 0.00035,
+        "annualized": 0.383,
+        "notes": ""
+      },
+      ...
+    ],
+    "scanned_coins": 30,
+    "min_apr_filter": 0.05
+  },
+  "source": "signals",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data.opportunities[].spread_8h` — per-funding-period spread (most venues are 8h).
+- `data.opportunities[].annualized` — `spread_8h * 3 * 365` for 8h venues. Compare to risk-free rate.
+- `data.opportunities[].long_venue` / `short_venue` — recommended leg placement.
+- `data.scanned_coins` — sample size for the rank.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("signals.funding_arbitrage", {"min_apr": 0.10})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"signals.funding_arbitrage","arguments":{"min_apr":0.10}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    `min_apr` negative, or `coins` array contains unknown tickers.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    one or more underlying funding endpoints throttled; partial result may be returned, or call retried internally.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    too many upstreams down to produce a meaningful ranking.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    signals layer paused while underlying providers recover.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `aggregate.funding_spread` — raw funding rates across venues (no recommendation layer).
+- `signals.basis_arbitrage` — same idea but for perp-vs-spot basis (cash-and-carry).
+- `signals.funding_zscore` — is the *current* funding rate unusually high vs its own history?

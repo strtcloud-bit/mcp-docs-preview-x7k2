@@ -1,0 +1,127 @@
+---
+title: "Memecoin Sniper"
+description: "Monitor newly-created DEX pools, filter for safety, and alert when a candidate passes a minimum bar — without firing 100 tool calls per minute."
+icon: "crosshair"
+---
+
+Monitor newly-created DEX pools, filter for safety, and alert when a candidate passes a minimum
+bar — without firing 100 tool calls per minute.
+
+## Goal
+
+Build an agent loop that polls new pool creations on a given chain, drops the obvious junk by
+liquidity threshold, runs a fast safety check on survivors, and surfaces only the candidates
+worth a human look.
+
+## Agent recipe
+
+<Steps>
+  <Step title="Poll new pools. `dex.new_pools(network)` on a 60-second cadence">
+    **Poll new pools.** `dex.new_pools(network)` on a 60-second cadence. Returns the most recent
+    pool creations with pair address, token addresses, and initial liquidity.
+  </Step>
+  <Step title="Hard filter: liquidity. Drop anything with <$10k initial liquidity">
+    **Hard filter: liquidity.** Drop anything with <$10k initial liquidity. Adjust the threshold to
+    taste — $20k is a common bar for Base, $5k for Solana.
+  </Step>
+  <Step title="Hard filter: pair age. Drop pairs more than 30 minutes old (you're sniping, n...">
+    **Hard filter: pair age.** Drop pairs more than 30 minutes old (you're sniping, not chasing).
+  </Step>
+  <Step title="Soft filter: contract verification. For survivors, call `onchain.contract_sou...">
+    **Soft filter: contract verification.** For survivors, call `onchain.contract_source(chain,
+    token_addr)`. Unverified contracts are not auto-rejected but are flagged YELLOW.
+  </Step>
+  <Step title="Soft filter: dangerous selectors. Scan the verified source for `mint`, `black...">
+    **Soft filter: dangerous selectors.** Scan the verified source for `mint`, `blacklist`,
+    `setTaxes`, `pause`, and `setMaxTx` functions. Flag YELLOW if present.
+  </Step>
+  <Step title="Surface the survivors. For each GREEN/YELLOW candidate, emit a compact row to...">
+    **Surface the survivors.** For each GREEN/YELLOW candidate, emit a compact row to the user.
+  </Step>
+  <Step title="(Future) `goplus.token_check` will collapse steps 4-5 into a single call">
+    **(Future)** `goplus.token_check` will collapse steps 4-5 into a single call. Not implemented
+    yet — use the manual recipe.
+  </Step>
+</Steps>
+
+## Recommended skill bundle
+
+```bash
+npx @ascn-ai/skills add \
+  --skill ascn-crypto \
+  --skill ascn-crypto-dex \
+  --skill ascn-rug-check
+```
+
+| Skill | What it adds |
+| --- | --- |
+| `ascn-crypto` | Base domain knowledge. |
+| `ascn-crypto-dex` | The new-pool feed pattern, liquidity-threshold heuristics per chain. |
+| `ascn-rug-check` | The same safety checks as the [Rug Check](./rug-check) guide, applied inline. |
+
+## Sample prompt
+
+> Show me new pools on Base in the past hour with at least $20k liquidity. Run a safety check on
+> each survivor and tell me which ones look interesting.
+
+## Expected output (shape)
+
+| Pair | Symbol | Liquidity | Age | Verdict | Notes |
+| --- | --- | ---: | ---: | --- | --- |
+| `0xabc...` | $PEPU | $34k | 12m | GREEN | Verified. No dangerous selectors. |
+| `0xdef...` | $WIF2 | $22k | 8m  | YELLOW | Verified, but `setTaxes` present. |
+| `0x123...` | $MOON | $51k | 24m | RED | Top holder owns 62%. Skip. |
+
+## Caveats
+
+- **Poll cadence matters.** `dex.new_pools` is cheap (within-window cache makes 60s polls
+  effectively free per IP), but firing safety checks on every new pool will burn credits fast.
+  Always filter by liquidity first.
+- **Chain-specific liquidity norms.** $20k is meaningful on Base; on Ethereum mainnet, $20k is
+  shrimp territory. Adjust thresholds per chain.
+- **Honeypot detection requires simulation, not just inspection.** ASCN does not currently
+  simulate token transfers. A contract that looks clean by source can still be a honeypot —
+  always verify by trying a small buy + sell on the actual DEX before sizing up.
+- **Front-running is not a feature.** Sniping new pools is risky and adversarial — bots, MEV, and
+  rug-pulls dominate the first few minutes. Treat this loop as a discovery tool, not as an
+  execution tool.
+
+## Code: poll-and-filter loop in Python
+
+```python
+import asyncio, httpx, time
+
+API = "https://api.ascn.ai/mcp/tool"
+HEAD = {"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"}
+MIN_LIQ_USD = 20_000
+MAX_AGE_SEC = 30 * 60
+
+async def call(client, tool, args):
+    r = await client.post(API, headers=HEAD, json={"tool": tool, "args": args})
+    return r.json()
+
+async def scan(chain):
+    async with httpx.AsyncClient(timeout=15) as c:
+        pools = await call(c, "dex.new_pools", {"network": chain})
+        now = time.time()
+        survivors = [
+            p for p in pools["data"]["pools"]
+            if p["liquidity_usd"] >= MIN_LIQ_USD
+            and (now - p["created_at"]) <= MAX_AGE_SEC
+        ]
+        checks = await asyncio.gather(*[
+            call(c, "onchain.contract_source", {"chain": chain, "address": p["token_addr"]})
+            for p in survivors
+        ])
+        return list(zip(survivors, checks))
+
+while True:
+    for pool, check in asyncio.run(scan("base")):
+        print(pool["symbol"], pool["liquidity_usd"], check["data"].get("verified"))
+    time.sleep(60)
+```
+
+## Related guides
+
+- [Rug Check](./rug-check) — the full deep-dive safety recipe, run once a candidate looks worth it.
+- [Token Research](./token-research) — for survivors that pass the snipe filter and warrant a real look.

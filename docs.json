@@ -1,0 +1,173 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "ASCN",
+  "description": "Unified crypto-data MCP for AI agents — 150 tools, 24 domains, credit-metered, production-ready.",
+  "colors": {
+    "primary": "#10b981",
+    "light": "#34d399",
+    "dark": "#059669"
+  },
+  "appearance": {
+    "default": "dark",
+    "strict": false
+  },
+  "favicon": "/logo/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://ascn.ai"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Cabinet",
+        "href": "https://api.ascn.ai/cabinet"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/ascn-ai/ascn-data-mcp"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Get API Key",
+      "href": "https://api.ascn.ai/cabinet"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/ascn-ai",
+      "x": "https://x.com/ascn_ai"
+    }
+  },
+  "search": {
+    "prompt": "Search the ASCN docs"
+  },
+  "contextual": {
+    "options": ["copy", "view", "chatgpt", "claude"]
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "getting-started/quickstart",
+              "getting-started/authentication",
+              "getting-started/rate-limits",
+              "getting-started/errors",
+              "getting-started/pricing"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "endpoints/overview",
+              {
+                "group": "Market & Prices",
+                "pages": [
+                  "endpoints/01-market-and-prices/overview",
+                  "endpoints/01-market-and-prices/price.get",
+                  "endpoints/01-market-and-prices/price.history"
+                ]
+              },
+              {
+                "group": "CEX Trading",
+                "pages": [
+                  "endpoints/02-cex-trading/overview",
+                  "endpoints/02-cex-trading/exchange.ticker",
+                  "endpoints/02-cex-trading/swap.compare"
+                ]
+              },
+              {
+                "group": "Perp DEXes",
+                "pages": [
+                  "endpoints/03-perp-dexes/overview",
+                  "endpoints/03-perp-dexes/perpdex.dydx_orderbook"
+                ]
+              },
+              {
+                "group": "On-Chain",
+                "pages": [
+                  "endpoints/04-onchain/overview",
+                  "endpoints/04-onchain/onchain.balance"
+                ]
+              },
+              {
+                "group": "DeFi",
+                "pages": [
+                  "endpoints/05-defi/overview",
+                  "endpoints/05-defi/defi.protocols"
+                ]
+              },
+              {
+                "group": "Derivatives & Macro",
+                "pages": [
+                  "endpoints/06-derivatives-macro/overview",
+                  "endpoints/06-derivatives-macro/coinglass.oi_by_exchange"
+                ]
+              },
+              {
+                "group": "Prediction Markets",
+                "pages": [
+                  "endpoints/07-prediction-markets/overview",
+                  "endpoints/07-prediction-markets/prediction.markets"
+                ]
+              },
+              {
+                "group": "Signals & Aggregators",
+                "pages": [
+                  "endpoints/08-signals-and-aggregators/overview",
+                  "endpoints/08-signals-and-aggregators/signals.funding_arbitrage"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "MCP",
+            "pages": [
+              "mcp/overview",
+              "mcp/connecting",
+              "mcp/tools",
+              "mcp/common-clients",
+              "mcp/data-redistribution"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/overview",
+              "guides/funding-arb-scanner",
+              "guides/token-research",
+              "guides/whale-watch",
+              "guides/rug-check",
+              "guides/memecoin-sniper"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Reference",
+            "pages": [
+              "endpoints/overview"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "og:title": "ASCN — Crypto Data MCP for AI Agents",
+    "og:description": "150 tools, 24 domains, one bearer token. Pre-aggregated cross-venue signals and source-obscured datasets for production AI agents.",
+    "og:image": "/logo/favicon.svg",
+    "twitter:card": "summary_large_image",
+    "twitter:site": "@ascn_ai"
+  }
+}

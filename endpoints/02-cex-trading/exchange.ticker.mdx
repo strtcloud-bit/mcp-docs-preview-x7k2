@@ -1,0 +1,89 @@
+---
+title: "exchange.ticker"
+description: "24h ticker (last, bid, ask, volume, change) for a symbol on a specific CEX."
+icon: "circle-dot"
+---
+
+> 24h ticker (last, bid, ask, volume, change) for a symbol on a specific CEX.
+
+<Note>
+**Tier:** LIGHT (1 credit) · **Source category:** `exchange` · **Rate-limit consideration:** subject to upstream caching; same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+When you specifically need *venue X's* view of a market — e.g. for spread monitoring, basis comparison, or because your downstream trading lives on that venue. For a venue-agnostic best price, use `aggregate.ticker_consensus`.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `venue` | string | yes | — | CCXT exchange id (`binance`, `bybit`, `okx`, `coinbase`, `kraken`, `kucoin`, `bitget`, `mexc`). |
+| `symbol` | string | yes | — | CCXT-style market symbol (e.g. `BTC/USDT` for spot, `BTC/USDT:USDT` for linear perp). |
+
+## Response
+
+```json
+{
+  "data": {
+    "symbol": "BTC/USDT",
+    "last": 67234.5,
+    "bid": 67234.4,
+    "ask": 67234.6,
+    "high": 68100.0,
+    "low": 66200.0,
+    "baseVolume": 38500.2,
+    "quoteVolume": 2580000000.0,
+    "percentage": 1.42,
+    "timestamp": 1716390000000
+  },
+  "source": "exchange",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+Field-by-field:
+- `data.last` / `bid` / `ask` — last trade, best bid, best ask.
+- `data.high` / `low` — 24h range.
+- `data.baseVolume` — 24h volume in the base asset (BTC in this example).
+- `data.quoteVolume` — 24h volume in quote (USDT).
+- `data.percentage` — 24h percent change.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("exchange.ticker", {"venue": "binance", "symbol": "BTC/USDT"})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"exchange.ticker","arguments":{"venue":"binance","symbol":"BTC/USDT"}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    unknown `venue` or malformed `symbol`.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    venue throttled us; back off.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    venue returned 5xx or timed out.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    venue circuit-breakered; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `exchange.orderbook` — depth book for the same symbol/venue.
+- `exchange.ohlcv` — candle history.
+- `aggregate.ticker_consensus` — best bid/ask + VWAP across all venues in one call.

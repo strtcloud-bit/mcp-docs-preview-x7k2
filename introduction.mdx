@@ -1,0 +1,91 @@
+---
+title: "ASCN Documentation"
+description: "Unified crypto-data MCP for AI agents — 150 tools, 24 domains, credit-metered, production-ready."
+icon: "sparkles"
+---
+
+Unified crypto-data MCP for AI agents. One bearer token, 150 tools across 24 domains, credit-metered, ready for production agent loops.
+
+## What ASCN gives you
+
+<CardGroup cols={3}>
+  <Card title="Pre-Aggregated Signals" icon="radio">
+    Funding arb, smart positioning, liquidation pulse, basis arb, funding z-score. ASCN synthesizes across five or more venues per call and returns a single ranked envelope — one tool call replaces a fan-out of ten.
+  </Card>
+  <Card title="Source-Obscured Datasets" icon="shield">
+    Every response is tagged by category (`market`, `exchange`, `defi`, `onchain`, `derivatives`, `prediction`, `signals`, `aggregate`, ...) rather than by upstream vendor. We swap providers behind the scenes.
+  </Card>
+  <Card title="Multi-Chain + Multi-Venue" icon="layers">
+    8 EVM chains, 8 CEX venues, 5 perp DEXes (Hyperliquid, dYdX, GMX, Drift, Vertex, Aster), 5 swap aggregators (1inch, 0x, Paraswap, OpenOcean, Jupiter), Polymarket, Solana, ENS.
+  </Card>
+</CardGroup>
+
+## First five minutes
+
+<Steps>
+  <Step title="Get an API key">
+    Sign in to the [Cabinet](https://api.ascn.ai/cabinet) and create a bearer token (`ascn_live_...`).
+  </Step>
+  <Step title="Open an SSE connection">
+    Point any MCP-compatible client at `https://api.ascn.ai/sse` with `Authorization: Bearer <key>`.
+  </Step>
+  <Step title="Call your first tool">
+    Try `signals.funding_arbitrage` or `price.get` — both are LIGHT tier (1 credit) and respond in under 500 ms.
+  </Step>
+  <Step title="Read a guide">
+    The [Guides](/guides/overview) section ships end-to-end agent recipes for funding arb, whale watching, rug checks, and more.
+  </Step>
+</Steps>
+
+## Make a call in 30 seconds
+
+<CodeGroup>
+```bash curl
+curl -N https://api.ascn.ai/sse \
+  -H "Authorization: Bearer ascn_live_xxxxxxxxxxxxxxxx"
+```
+
+```python Python
+import httpx
+
+async with httpx.AsyncClient() as client:
+    r = await client.post(
+        "https://api.ascn.ai/mcp/tool",
+        headers={"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"},
+        json={"tool": "signals.funding_arbitrage", "args": {"symbol": "BTC"}},
+    )
+    print(r.json())
+```
+</CodeGroup>
+
+Full setup walkthrough: [Quickstart](/getting-started/quickstart).
+
+## Explore
+
+<CardGroup cols={2}>
+  <Card title="Getting Started" icon="rocket" href="/getting-started/quickstart">
+    Quickstart, authentication, rate limits, errors, and pricing.
+  </Card>
+  <Card title="API Endpoints" icon="list" href="/endpoints/overview">
+    All 150 tools across 8 use-case groups.
+  </Card>
+  <Card title="MCP Integration" icon="plug" href="/mcp/overview">
+    Plug into Claude Desktop, Cursor, Claude Code, or any MCP client.
+  </Card>
+  <Card title="Guides" icon="book-open" href="/guides/overview">
+    Use-case recipes for production agent loops.
+  </Card>
+</CardGroup>
+
+## By the numbers
+
+<Note>
+150 endpoints · 24 domains · 17 installable skills · 89/89 tests green · ~99% gross margin.
+</Note>
+
+## Links
+
+- Status: <https://status.ascn.ai>
+- GitHub: <https://github.com/ascn-ai>
+- Discord: <https://discord.gg/ascn>
+- [Migration from older docs](/MIGRATION)

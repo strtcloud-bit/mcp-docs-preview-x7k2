@@ -1,0 +1,122 @@
+---
+title: "Whale Watch"
+description: "Profile any wallet across 8 EVM chains, Solana, Hyperliquid, and Polymarket — produce a single narrative of what the address is doing right now."
+icon: "eye"
+---
+
+Profile any wallet across 8 EVM chains, Solana, Hyperliquid, and Polymarket — produce a single
+narrative of what the address is doing right now.
+
+## Goal
+
+Given a wallet address (or ENS name), build a complete profile: balances across every chain we
+support, recent transaction history, open perpetual positions, and any active prediction-market
+exposure. Useful for smart-money tracking, due diligence on counterparties, and reverse-engineering
+strategies.
+
+## Agent recipe
+
+<Steps>
+  <Step title="Resolve the identity. If input is an ENS name, call `ens.reverse(name)` to ge...">
+    **Resolve the identity.** If input is an ENS name, call `ens.reverse(name)` to get the address.
+    If input is already a hex address, optionally call `ens.lookup(address)` for the reverse name.
+  </Step>
+  <Step title="EVM balances. Parallel-call `onchain.balance(chain, address)` for each of the...">
+    **EVM balances.** Parallel-call `onchain.balance(chain, address)` for each of the 8 supported
+    EVM chains (Ethereum, Arbitrum, Optimism, Base, Polygon, BSC, Avalanche, Linea).
+  </Step>
+  <Step title="Recent EVM activity. For the chains with non-zero balance, call:">
+    **Recent EVM activity.** For the chains with non-zero balance, call:
+    - `onchain.tx(chain, address, limit=50)` — recent transactions
+    - `onchain.token_transfers(chain, address, limit=50)` — ERC-20 movements
+  </Step>
+  <Step title="Solana. Parallel-call `sol.balance(address)` and `sol.token_balances(address)...">
+    **Solana.** Parallel-call `sol.balance(address)` and `sol.token_balances(address)` if the
+    address looks like a base58 Solana key (rather than 0x-hex).
+  </Step>
+  <Step title="Hyperliquid. `hl.user_state(address)` for margin/equity, `hl.positions(addres...">
+    **Hyperliquid.** `hl.user_state(address)` for margin/equity, `hl.positions(address)` for open
+    perp positions.
+  </Step>
+  <Step title="Polymarket. `prediction.user_positions(address)` for active prediction-market...">
+    **Polymarket.** `prediction.user_positions(address)` for active prediction-market exposure.
+  </Step>
+  <Step title="Synthesize. Group by chain, surface the biggest positions first, flag anythin...">
+    **Synthesize.** Group by chain, surface the biggest positions first, flag anything unusual
+    (concentration, recent large moves, new positions in the last 24h).
+  </Step>
+</Steps>
+
+## Recommended skill bundle
+
+```bash
+npx @ascn-ai/skills add \
+  --skill ascn-crypto \
+  --skill ascn-crypto-onchain \
+  --skill ascn-whale-watch
+```
+
+| Skill | What it adds |
+| --- | --- |
+| `ascn-crypto` | Base domain knowledge. |
+| `ascn-crypto-onchain` | The 8-chain parallel-fetch pattern, EVM vs Solana address detection. |
+| `ascn-whale-watch` | The full wallet-profile playbook — what to surface first, how to flag anomalies. |
+
+## Sample prompt
+
+> What is wallet `0xd8da6BF26964aF9D7eEd9e03E53415D37aA96045` doing? Give me a full cross-chain
+> profile, biggest positions first, and flag anything suspicious or interesting.
+
+## Expected output (shape)
+
+A multi-section narrative:
+
+1. **Identity** — ENS name, first-seen date, total USD across all chains.
+2. **EVM balances** — ranked table of (chain, native + tokens, USD value).
+3. **Recent activity** — last 7 days of large transfers + token swaps.
+4. **Perp positions** — Hyperliquid open positions with side / size / entry / unrealized PnL.
+5. **Prediction markets** — Polymarket positions with market title / side / size.
+6. **Flags** — concentration risk, recent large inflows/outflows, new positions in last 24h.
+
+## Caveats
+
+- **Privacy.** This guide reads only public on-chain data. No KYC, no off-chain identity.
+- **Cost.** A full cross-chain profile fires ~20-30 tool calls. The 3-minute window cache makes
+  refreshes within 180s free, so polling the same address every 5 minutes is cheap.
+- **Address ambiguity.** EVM addresses (0x...) and Solana addresses (base58) are visually distinct.
+  Detect the format upfront and skip the chains that don't apply rather than fanning out blind.
+- **ENS only resolves on Ethereum mainnet.** A wallet's ENS name covers all EVM chains, but Solana
+  has its own naming system (SNS) which we do not currently support.
+
+## Code: parallel cross-chain fetch in Python
+
+```python
+import asyncio, httpx
+
+API = "https://api.ascn.ai/mcp/tool"
+HEAD = {"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"}
+EVM_CHAINS = ["ethereum","arbitrum","optimism","base","polygon","bsc","avalanche","linea"]
+
+async def call(client, tool, args):
+    r = await client.post(API, headers=HEAD, json={"tool": tool, "args": args})
+    return r.json()
+
+async def profile(addr):
+    async with httpx.AsyncClient(timeout=15) as c:
+        evm = await asyncio.gather(*[
+            call(c, "onchain.balance", {"chain": ch, "address": addr}) for ch in EVM_CHAINS
+        ])
+        hl = await asyncio.gather(
+            call(c, "hl.user_state", {"address": addr}),
+            call(c, "hl.positions", {"address": addr}),
+            call(c, "prediction.user_positions", {"address": addr}),
+        )
+        return {"evm": dict(zip(EVM_CHAINS, evm)), "hl_state": hl[0], "hl_pos": hl[1], "polymarket": hl[2]}
+
+print(asyncio.run(profile("0xd8da6BF26964aF9D7eEd9e03E53415D37aA96045")))
+```
+
+## Related guides
+
+- [Token Research](./token-research) — once you spot a token a whale is buying, dig into it.
+- [Funding Arb Scanner](./funding-arb-scanner) — cross-reference whale perp positions with arb opportunities.

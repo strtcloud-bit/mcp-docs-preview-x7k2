@@ -1,0 +1,67 @@
+---
+title: "CEX Trading"
+description: "Order books, tickers, OHLCV, funding rates across 8 centralized venues + Hyperliquid public data + EVM swap routing."
+icon: "candlestick-chart"
+---
+
+> Order books, tickers, OHLCV, funding rates across 8 centralized venues + Hyperliquid public data + EVM swap routing.
+
+## Use case
+
+For agents that need execution-realistic data — order book depth, recent trades, per-venue spreads, funding rates. Backed by CCXT (8 venues: Binance, Bybit, OKX, Coinbase, Kraken, KuCoin, Bitget, MEXC) plus Hyperliquid's `info` endpoint, plus a fan-out swap quote aggregator (1inch, 0x, Paraswap, OpenOcean, Jupiter).
+
+## Endpoints
+
+| Tool | Credits | Description |
+| ---- | ------- | ----------- |
+| `exchange.list` | 1 | List supported CEX venues. |
+| `exchange.markets` | 1 | Load all markets/pairs from a venue. |
+| [`exchange.ticker`](./exchange.ticker) | 1 | 24h ticker for a symbol on a venue. |
+| `exchange.trades` | 1 | Recent trades (default 50). |
+| `exchange.ohlcv` | 1 | OHLCV candles (1m, 5m, 15m, 1h, 4h, 1d). |
+| `exchange.orderbook` | 1 | Order book (default depth 50). |
+| `exchange.funding_rate` | 1 | Current funding rate for a perpetual. |
+| `exchange.funding_history` | 1 | Funding rate history. |
+| `exchange.open_interest` | 1 | Open interest for a perpetual. |
+| `exchange.long_short_ratio` | 1 | Long/short ratio latest sample (Binance/Bybit). |
+| `exchange.balance` | 0 (gated) | Authenticated account balance. Requires API key env vars. |
+| `exchange.positions` | 0 (gated) | Authenticated open positions. Requires API key. |
+| `hl.markets` | 1 | List Hyperliquid perpetual markets. |
+| `hl.funding` | 1 | Hyperliquid funding rate + mark price. |
+| `hl.orderbook` | 1 | Hyperliquid L2 orderbook snapshot. |
+| [`swap.compare`](./swap.compare) | 4 | Fan-out swap quote across 5 EVM aggregators. |
+| `swap.quote` | 4 | Single best swap quote across aggregators. |
+| `swap.gas_estimate` | 2 | Gas estimate (narrower view, no quote fan-out). |
+
+## Common patterns
+
+### "Best bid/ask for BTC right now"
+
+```python
+await call("aggregate.ticker_consensus", {"coin": "BTC"})
+# Single call fans out across all venues internally — cheaper than 8 separate exchange.ticker calls.
+```
+
+### "Funding rate divergence on ETH-PERP"
+
+```python
+await call("coinglass.funding_by_exchange", {"coin": "ETH"})
+# See Derivatives Macro group for the full set.
+```
+
+### "Best DEX route for 10 ETH -> USDC on Ethereum"
+
+```python
+await call("swap.compare", {
+  "chain": "ethereum",
+  "src": "ETH",
+  "dst": "USDC",
+  "amount": "10"
+})
+```
+
+## See also
+
+- [Perp DEXes](../03-perp-dexes/overview) — Hyperliquid user state and other on-chain perps.
+- [Derivatives Macro](../06-derivatives-macro/overview) — funding/OI history, liquidations, options, ETF flows.
+- [Signals & Aggregators](../08-signals-and-aggregators/overview) — cross-venue consensus.

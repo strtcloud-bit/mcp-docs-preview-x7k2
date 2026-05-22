@@ -1,0 +1,168 @@
+---
+title: "Connecting to ASCN"
+description: "ASCN works with any MCP-aware client. Three setups cover 95% of users — Claude Desktop, Cursor, and"
+icon: "cable"
+---
+
+ASCN works with any MCP-aware client. Three setups cover 95% of users — Claude Desktop, Cursor, and
+Claude Code. All three share the same SSE endpoint (`https://api.ascn.ai/sse`) and the same Bearer
+key. The differences are purely in the client's config-file location and JSON shape.
+
+| Client | Config file | Native SSE? |
+| --- | --- | --- |
+| Claude Desktop | `claude_desktop_config.json` | No — via `mcp-remote` stdio bridge |
+| Cursor | `~/.cursor/mcp.json` | Via `mcp-remote` bridge |
+| Claude Code | `.mcp.json` (project) or `~/.claude.json` (user) | Yes |
+
+<Note>All three require **Node 18 or newer** on PATH so `npx` can fetch `mcp-remote` when needed.</Note>
+
+<Tabs>
+  <Tab title="Claude Desktop">
+    **Config file path**
+
+    | OS | Path |
+    | --- | --- |
+    | macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+    | Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
+    | Linux | `~/.config/Claude/claude_desktop_config.json` |
+
+    **Snippet**
+
+    ```json
+    {
+      "mcpServers": {
+        "ascn-data": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "mcp-remote",
+            "https://api.ascn.ai/sse",
+            "--header",
+            "Authorization: Bearer ascn_live_xxxxxxxxxxxxxxxx"
+          ]
+        }
+      }
+    }
+    ```
+
+    If you already have other `mcpServers` entries, merge — don't replace.
+
+    **Apply the change**
+
+    Claude Desktop does not hot-reload. Quit fully (Cmd+Q on macOS, end the process on Windows), then reopen. Start a new chat.
+
+    **Verify**
+
+    A small tool icon appears at the bottom-left of the chat composer. Click it. You should see `ascn-data` listed with around 150 tools.
+  </Tab>
+  <Tab title="Cursor">
+    **Config file path**
+
+    ```
+    ~/.cursor/mcp.json
+    ```
+
+    ```json
+    {
+      "mcpServers": {
+        "ascn-data": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "mcp-remote",
+            "https://api.ascn.ai/sse",
+            "--header",
+            "Authorization: Bearer ascn_live_xxxxxxxxxxxxxxxx"
+          ]
+        }
+      }
+    }
+    ```
+
+    **Apply the change**
+
+    Reload Cursor (`Cmd+R` / `Ctrl+R`).
+
+    **Verify**
+
+    `Settings → Cursor Settings → MCP`. You should see `ascn-data` with a green status dot.
+
+    To scope ASCN to a single repository, drop `.cursor/mcp.json` in that repo's root with the same JSON.
+  </Tab>
+  <Tab title="Claude Code">
+    Claude Code speaks SSE natively — no `mcp-remote` bridge needed.
+
+    **Option A — project-scoped**
+
+    Drop `.mcp.json` at the repo root:
+
+    ```json
+    {
+      "mcpServers": {
+        "ascn-data": {
+          "transport": "sse",
+          "url": "https://api.ascn.ai/sse",
+          "headers": {
+            "Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"
+          }
+        }
+      }
+    }
+    ```
+
+    Then run `claude` in that directory.
+
+    **Option B — user-scoped via CLI**
+
+    ```bash
+    claude mcp add --transport sse ascn-data https://api.ascn.ai/sse \
+      --header "Authorization: Bearer ascn_live_xxxxxxxxxxxxxxxx"
+    ```
+
+    Writes to `~/.claude.json`. Available in any directory.
+
+    **Verify**
+
+    Inside Claude Code, run `/mcp`. You should see `ascn-data: connected` with the tool count.
+  </Tab>
+</Tabs>
+
+---
+
+## Other MCP-aware clients
+
+Anything that speaks the MCP 2025-11-25 protocol can connect to ASCN. See the curated list with
+one-line setup for each in [Common MCP clients](./common-clients).
+
+---
+
+## curl sanity check
+
+Before you blame the client, prove the endpoint and key work:
+
+```bash
+curl -N -m 2 -H "Authorization: Bearer ascn_live_xxxxxxxxxxxxxxxx" \
+  https://api.ascn.ai/sse
+```
+
+Expected: HTTP 200, immediately followed by an SSE handshake line:
+
+```
+event: endpoint
+data: /messages?session=...
+```
+
+The connection will be cut after 2 seconds by `-m 2` — that's intentional. If you got the
+`event: endpoint` line, your key and the SSE endpoint are healthy and the problem is in the
+client config.
+
+If you instead got `401 unauthorized`, the Bearer key is wrong (typo, whitespace, or revoked).
+If you got `429`, you're out of credits — top up at <https://api.ascn.ai/cabinet>.
+
+---
+
+## Next
+
+- [Tools](./tools) — how tool calls flow over MCP once you're connected.
+- [Common MCP clients](./common-clients) — other clients beyond the big three.
+- [Endpoints reference](../endpoints/overview) — what the 150 tools actually do.

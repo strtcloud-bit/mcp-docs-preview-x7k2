@@ -1,0 +1,94 @@
+---
+title: "swap.compare"
+description: "Fan-out EVM swap quote across 1inch, 0x, Paraswap, OpenOcean, and Jupiter (Solana). Returns each aggregator's quoted output side-by-side."
+icon: "circle-dot"
+---
+
+> Fan-out EVM swap quote across 1inch, 0x, Paraswap, OpenOcean, and Jupiter (Solana). Returns each aggregator's quoted output side-by-side.
+
+<Note>
+**Tier:** HEAVY (4 credits) · **Source category:** `dex` · **Rate-limit consideration:** parallel calls to 5 upstreams; same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+When your agent is about to execute a swap and wants to pick the best route, or when you want to surface the spread between aggregators as a market-quality signal.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `chain` | string | yes | — | `ethereum`, `arbitrum`, `optimism`, `polygon`, `base`, `bsc`, `avalanche`, `solana`. Jupiter only services Solana. |
+| `src` | string | yes | — | Source token symbol or address. |
+| `dst` | string | yes | — | Destination token symbol or address. |
+| `amount` | string | yes | — | Input amount in human units (e.g. `"10"` for 10 ETH). Stringified to avoid float drift. |
+| `slippage_bps` | integer | no | `50` | Slippage tolerance in basis points (50 = 0.5%). |
+
+## Response
+
+```json
+{
+  "data": {
+    "quotes": [
+      {"aggregator": "1inch",     "out_amount": "39812.41", "out_token": "USDC", "gas_estimate": 180000, "route_hops": 3},
+      {"aggregator": "0x",        "out_amount": "39801.10", "out_token": "USDC", "gas_estimate": 195000, "route_hops": 2},
+      {"aggregator": "paraswap",  "out_amount": "39795.55", "out_token": "USDC", "gas_estimate": 210000, "route_hops": 4},
+      {"aggregator": "openocean", "out_amount": "39805.20", "out_token": "USDC", "gas_estimate": 188000, "route_hops": 3}
+    ],
+    "best": "1inch",
+    "spread_bps": 17.2
+  },
+  "source": "dex",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+(example, structure-only)
+
+Field-by-field:
+- `data.quotes[]` — one entry per aggregator that responded. Failed aggregators are omitted.
+- `data.quotes[].out_amount` — quoted output amount in destination units (string).
+- `data.quotes[].gas_estimate` — gas units (multiply by gwei from `onchain.gas` for USD cost).
+- `data.best` — aggregator name with the highest `out_amount` (gas-unaware).
+- `data.spread_bps` — best vs worst quote, in basis points.
+
+## Code samples
+
+<CodeGroup>
+```python Python
+r = await session.call_tool("swap.compare", {
+    "chain": "ethereum",
+    "src": "ETH",
+    "dst": "USDC",
+    "amount": "10",
+})
+```
+
+```bash curl
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"swap.compare","arguments":{"chain":"ethereum","src":"ETH","dst":"USDC","amount":"10"}}}'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    unknown chain, unknown token, invalid `amount`.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    every aggregator failed (rare; usually at least one responds).
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    a specific aggregator is in cooldown; the other 4 are still queried.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `swap.quote` — same fan-out, but returns only the best result (lower output volume).
+- `swap.gas_estimate` — narrower call for just the gas side.
+- `dex.pair` / `dex.token` — pool-level liquidity to sanity-check the quoted route.

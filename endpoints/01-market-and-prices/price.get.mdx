@@ -1,0 +1,102 @@
+---
+title: "price.get"
+description: "Current USD price for a CoinGecko coin id."
+icon: "circle-dot"
+---
+
+> Current USD price for a CoinGecko coin id.
+
+<Note>
+**Tier:** LIGHT (1 credit) · **Source category:** `market` · **Rate-limit consideration:** subject to upstream caching; same args within 180s = 0 credits.
+</Note>
+
+## Use case
+
+The default "what's it trading at" call. Use when you need a single spot price and don't care about venue-specific microstructure. For best execution price, use [`aggregate.ticker_consensus`](../08-signals-and-aggregators/overview) instead.
+
+## Parameters
+
+| Name | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `coin` | string | yes | — | CoinGecko coin id (e.g. `bitcoin`, `ethereum`, `solana`). Not the ticker — the slug. |
+| `vs` | string | no | `usd` | Quote currency (`usd`, `eur`, `btc`, ...). |
+
+## Response
+
+```json
+{
+  "data": {
+    "usd": 67234.51,
+    "usd_market_cap": 1325000000000,
+    "usd_24h_vol": 38000000000,
+    "usd_24h_change": 1.42,
+    "last_updated_at": 1716390000
+  },
+  "source": "market",
+  "cached": false,
+  "ts": "2026-05-22T15:00:00Z"
+}
+```
+
+Field-by-field:
+- `data.usd` — last traded price in USD (or in `vs` currency, but key remains the input quote).
+- `data.usd_market_cap` — fully diluted market cap (approx).
+- `data.usd_24h_vol` — aggregated 24h trading volume across all CEX/DEX tracked by CoinGecko.
+- `data.usd_24h_change` — percent change over the trailing 24h.
+- `data.last_updated_at` — Unix timestamp of CoinGecko's last refresh.
+
+## Code samples
+
+<CodeGroup>
+```python Python (MCP client)
+import asyncio
+from mcp.client.sse import sse_client
+from mcp import ClientSession
+
+async def main():
+    async with sse_client(
+        "https://api.ascn.ai/sse",
+        headers={"Authorization": "Bearer ascn_live_xxx"},
+    ) as (read, write):
+        async with ClientSession(read, write) as s:
+            await s.initialize()
+            r = await s.call_tool("price.get", {"coin": "bitcoin"})
+            print(r.content[0].text)
+
+asyncio.run(main())
+```
+
+```bash curl (JSON-RPC over the SSE session)
+# After the SSE handshake gives you session_id:
+curl -X POST "https://api.ascn.ai/messages?session_id=abc" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "jsonrpc":"2.0","id":1,"method":"tools/call",
+    "params":{"name":"price.get","arguments":{"coin":"bitcoin"}}
+  }'
+```
+
+</CodeGroup>
+
+## Errors
+
+<AccordionGroup>
+  <Accordion title="`bad_request`" icon="octagon-alert">
+    `coin` missing or not a known CoinGecko id.
+  </Accordion>
+  <Accordion title="`upstream_rate_limit`" icon="octagon-alert">
+    CoinGecko throttled us; retry after `retry_after_s`.
+  </Accordion>
+  <Accordion title="`upstream_unavailable`" icon="octagon-alert">
+    CoinGecko 5xx or timeout.
+  </Accordion>
+  <Accordion title="`circuit_open`" icon="octagon-alert">
+    provider currently degraded; auto-recovers within 60s.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- `price.batch` — batched version for multiple coins.
+- `price.history` / `price.ohlcv` — historical series.
+- [`aggregate.ticker_consensus`](../08-signals-and-aggregators/overview) — per-venue best bid/ask + VWAP.
