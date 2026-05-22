@@ -1,8 +1,12 @@
 ---
-title: "Errors"
-description: "ASCN returns structured errors as JSON envelopes. Every error has a stable code string that"
+title: "Errors (Advanced)"
+description: "Structured error envelopes and stable error codes for programmatic handling."
 icon: "octagon-alert"
 ---
+
+<Note>
+This page is for developers building their own agent on top of ASCN. If you're using Claude Desktop, Cursor, or Claude Code, Claude already understands these errors and tells you what to do in plain English.
+</Note>
 
 ASCN returns structured errors as JSON envelopes. Every error has a stable `code` string that
 your agent can branch on. HTTP status follows REST conventions; the `code` is the source of
@@ -100,6 +104,6 @@ curl -s -X POST https://api.ascn.ai/mcp/tool \
 
 ## Next
 
-- [Authentication](./authentication)
 - [Rate Limits](./rate-limits)
-- [Pricing](./pricing)
+- [Authentication](../getting-started/authentication)
+- [Pricing](../getting-started/pricing)

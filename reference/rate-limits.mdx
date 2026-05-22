@@ -1,8 +1,12 @@
 ---
-title: "Rate Limits"
-description: "ASCN enforces two independent limits: a per-minute request rate and a monthly credit"
+title: "Rate Limits (Advanced)"
+description: "Per-key request limits and monthly credit math. Most users never need to read this — Claude handles the pacing automatically."
 icon: "gauge"
 ---
+
+<Note>
+This page is for developers building their own agent on top of ASCN. If you're using Claude Desktop, Cursor, or Claude Code, you don't need any of this — Claude paces requests for you.
+</Note>
 
 ASCN enforces two independent limits: a **per-minute request rate** and a **monthly credit
 allotment**. Both reset on a rolling basis. Hitting either returns a structured error
@@ -28,8 +32,12 @@ a dev key.
 
 ## Credit allotment
 
-Credits are debited at tool-call time, after a successful response. See [Pricing](./pricing)
-for the LIGHT (1) / STANDARD (2) / HEAVY (4) / GATED (0) breakdown.
+Credits are debited at tool-call time, after a successful response. See [Pricing](../getting-started/pricing)
+for the plan breakdown.
+
+Tools are mapped to four internal tiers — LIGHT (1 credit), STANDARD (2), HEAVY (4), and GATED
+(0 unless you supply your own exchange key). The default tier for an unmapped tool name is
+**STANDARD** (2 credits).
 
 When the balance hits zero the next call returns `402 insufficient_credits`. Top up or upgrade
 from the cabinet — credits are added immediately.
@@ -64,4 +72,4 @@ support dedicated rate-limit pools, custom IP allowlists, and SLAs.
 ## Next
 
 - [Errors](./errors) — including `rate_limited` and `insufficient_credits`
-- [Pricing](./pricing) — credit costs per tool
+- [Pricing](../getting-started/pricing) — plans in plain English

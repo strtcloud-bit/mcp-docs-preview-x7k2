@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "ASCN",
-  "description": "Unified crypto-data MCP for AI agents — 150 tools, 24 domains, credit-metered, production-ready.",
+  "description": "Give Claude superpowers to read live crypto data — prices, funding, on-chain, whales, prediction markets — all in one install.",
   "colors": {
     "primary": "#10b981",
     "light": "#34d399",
@@ -57,14 +57,34 @@
             "pages": [
               "introduction",
               "getting-started/quickstart",
-              "getting-started/authentication",
-              "getting-started/rate-limits",
-              "getting-started/errors",
-              "getting-started/pricing"
+              "getting-started/first-prompts",
+              "getting-started/pricing",
+              "getting-started/authentication"
             ]
           },
           {
-            "group": "Endpoints",
+            "group": "Guides",
+            "pages": [
+              "guides/overview",
+              "guides/funding-arb-scanner",
+              "guides/token-research",
+              "guides/whale-watch",
+              "guides/rug-check",
+              "guides/memecoin-sniper"
+            ]
+          },
+          {
+            "group": "Connect to Claude",
+            "pages": [
+              "mcp/overview",
+              "mcp/connecting",
+              "mcp/tools",
+              "mcp/common-clients",
+              "mcp/data-redistribution"
+            ]
+          },
+          {
+            "group": "What Claude can ask",
             "pages": [
               "endpoints/overview",
               {
@@ -128,35 +148,23 @@
             ]
           },
           {
-            "group": "MCP",
+            "group": "Reference (Advanced)",
             "pages": [
-              "mcp/overview",
-              "mcp/connecting",
-              "mcp/tools",
-              "mcp/common-clients",
-              "mcp/data-redistribution"
-            ]
-          },
-          {
-            "group": "Guides",
-            "pages": [
-              "guides/overview",
-              "guides/funding-arb-scanner",
-              "guides/token-research",
-              "guides/whale-watch",
-              "guides/rug-check",
-              "guides/memecoin-sniper"
+              "reference/rate-limits",
+              "reference/errors"
             ]
           }
         ]
       },
       {
-        "tab": "API Reference",
+        "tab": "Developers",
         "groups": [
           {
             "group": "Reference",
             "pages": [
-              "endpoints/overview"
+              "endpoints/overview",
+              "reference/rate-limits",
+              "reference/errors"
             ]
           }
         ]
@@ -164,8 +172,8 @@
     ]
   },
   "metadata": {
-    "og:title": "ASCN — Crypto Data MCP for AI Agents",
-    "og:description": "150 tools, 24 domains, one bearer token. Pre-aggregated cross-venue signals and source-obscured datasets for production AI agents.",
+    "og:title": "ASCN — Live Crypto Data for Claude",
+    "og:description": "Give Claude superpowers to read live crypto data — prices, funding, on-chain, whales, prediction markets — all in one install.",
     "og:image": "/logo/favicon.svg",
     "twitter:card": "summary_large_image",
     "twitter:site": "@ascn_ai"

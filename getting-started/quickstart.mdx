@@ -1,0 +1,105 @@
+---
+title: "Quickstart"
+description: "Three things and you're done."
+icon: "rocket"
+---
+
+Three things and you're done. Total time: about a minute.
+
+## 3 things and you're done
+
+<Steps>
+  <Step title="Get your key">
+    Open the [Cabinet](https://api.ascn.ai/cabinet). Sign in with your email — a magic link arrives in seconds. Click **+ New key**, give it a name, copy it. It starts with `ascn_live_`.
+
+    New accounts are on the **Free** plan — enough to play around. No card required.
+  </Step>
+
+  <Step title="Tell Claude about it">
+    Pick your app and paste the snippet into its config file. Replace `YOUR_KEY_HERE` with the key you just copied.
+
+    <Tabs>
+      <Tab title="Claude Desktop">
+        File: `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
+        or `%APPDATA%\Claude\claude_desktop_config.json` (Windows).
+
+        ```json
+        {
+          "mcpServers": {
+            "ascn-data": {
+              "command": "npx",
+              "args": [
+                "-y",
+                "mcp-remote",
+                "https://api.ascn.ai/sse",
+                "--header",
+                "Authorization: Bearer ascn_live_YOUR_KEY_HERE"
+              ]
+            }
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Cursor">
+        File: `~/.cursor/mcp.json`
+
+        ```json
+        {
+          "mcpServers": {
+            "ascn-data": {
+              "command": "npx",
+              "args": [
+                "-y",
+                "mcp-remote",
+                "https://api.ascn.ai/sse",
+                "--header",
+                "Authorization: Bearer ascn_live_YOUR_KEY_HERE"
+              ]
+            }
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Claude Code">
+        Run this in your terminal:
+
+        ```bash
+        claude mcp add ascn-data -- npx -y mcp-remote https://api.ascn.ai/sse --header "Authorization: Bearer ascn_live_YOUR_KEY_HERE"
+        ```
+      </Tab>
+    </Tabs>
+
+    <Note>You need Node 18 or newer installed so the `npx` command works.</Note>
+  </Step>
+
+  <Step title="Restart Claude and try it">
+    Quit Claude completely (not just close the window) and reopen. Then ask:
+
+    <CodeGroup>
+    ```text First prompt
+    What's the BTC funding rate on Binance right now?
+    ```
+    </CodeGroup>
+
+    Claude will think for a moment, call ASCN behind the scenes, and give you the live number. If you see that — you're done.
+  </Step>
+</Steps>
+
+## What if it doesn't work
+
+- **Claude doesn't see the tools** — Fully quit and reopen the app (Cmd+Q on Mac, not just the red X). Tools only load on a cold start.
+- **"401 unauthorized" error** — Your key was typed wrong or revoked. Go back to the [Cabinet](https://api.ascn.ai/cabinet) and create a new one.
+- **Can't find the config file** — Use the path table:
+
+| App | macOS | Windows |
+| --- | --- | --- |
+| Claude Desktop | `~/Library/Application Support/Claude/claude_desktop_config.json` | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Cursor | `~/.cursor/mcp.json` | `%USERPROFILE%\.cursor\mcp.json` |
+
+If the file doesn't exist yet, just create it with the snippet above.
+
+## Next
+
+- [10 starter prompts](./first-prompts) to copy into Claude
+- [Pricing](./pricing) — the three plans, in plain English
+- [Guides](../guides/overview) — funding arb, whale watch, rug check, more

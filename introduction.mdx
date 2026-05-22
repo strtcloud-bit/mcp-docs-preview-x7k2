@@ -1,91 +1,105 @@
 ---
-title: "ASCN Documentation"
-description: "Unified crypto-data MCP for AI agents — 150 tools, 24 domains, credit-metered, production-ready."
+title: "ASCN for Traders"
+description: "Give Claude superpowers to read live crypto data — prices, funding, on-chain, whales, prediction markets — all in one install."
 icon: "sparkles"
 ---
 
-Unified crypto-data MCP for AI agents. One bearer token, 150 tools across 24 domains, credit-metered, ready for production agent loops.
+Give Claude superpowers to read live crypto data — prices, funding, on-chain, whales, prediction markets — all in one install.
 
-## What ASCN gives you
+## What you can do
 
 <CardGroup cols={3}>
-  <Card title="Pre-Aggregated Signals" icon="radio">
-    Funding arb, smart positioning, liquidation pulse, basis arb, funding z-score. ASCN synthesizes across five or more venues per call and returns a single ranked envelope — one tool call replaces a fan-out of ten.
+  <Card title="Ask anything about any token" icon="search">
+    Live prices across exchanges, charts, news, sentiment, on-chain activity. If it has a ticker, Claude can pull it for you.
   </Card>
-  <Card title="Source-Obscured Datasets" icon="shield">
-    Every response is tagged by category (`market`, `exchange`, `defi`, `onchain`, `derivatives`, `prediction`, `signals`, `aggregate`, ...) rather than by upstream vendor. We swap providers behind the scenes.
+  <Card title="Spot opportunities the rest miss" icon="radar">
+    Funding-rate arbitrage between Binance and Hyperliquid, smart-money wallet flows, basis spreads, liquidation pulse.
   </Card>
-  <Card title="Multi-Chain + Multi-Venue" icon="layers">
-    8 EVM chains, 8 CEX venues, 5 perp DEXes (Hyperliquid, dYdX, GMX, Drift, Vertex, Aster), 5 swap aggregators (1inch, 0x, Paraswap, OpenOcean, Jupiter), Polymarket, Solana, ENS.
+  <Card title="Stay safe in the wild" icon="shield">
+    Rug checks, contract source verification, new-pool radar with liquidity filters. Don't ape into something Claude hasn't sanity-checked.
   </Card>
 </CardGroup>
 
-## First five minutes
+## What you'll be able to ask
+
+Copy these into Claude after the install:
+
+```text
+What's BTC funding rate on Binance vs Hyperliquid right now?
+```
+> Claude pulls funding from both venues and tells you which side is paying.
+
+```text
+Research $TIA — fundamentals, price action, news, sentiment.
+```
+> A one-page deep dive: market cap, recent moves, news headlines, fear/greed.
+
+```text
+What's vitalik.eth been doing on-chain this week?
+```
+> Recent transfers, swaps, and balances across 8 chains plus ENS resolution.
+
+```text
+Rug check this token: 0x6982508145454ce325ddbe47a25d4ec3d2311933
+```
+> Liquidity lock, contract source, holder concentration, top transfers.
+
+```text
+Find me funding arb opportunities on BTC, ETH and SOL.
+```
+> A ranked list of where the spread is widest and what side to take.
+
+```text
+Show me Solana memecoins launched in the past hour with >$10k liquidity.
+```
+> Fresh pools, with the obvious honeypots already filtered out.
+
+## 60-second install
 
 <Steps>
   <Step title="Get an API key">
-    Sign in to the [Cabinet](https://api.ascn.ai/cabinet) and create a bearer token (`ascn_live_...`).
+    Sign in at the [Cabinet](https://api.ascn.ai/cabinet) with your email. Click **+ New key**, copy it.
   </Step>
-  <Step title="Open an SSE connection">
-    Point any MCP-compatible client at `https://api.ascn.ai/sse` with `Authorization: Bearer <key>`.
+  <Step title="Paste this into your Claude config">
+    ```json
+    {
+      "mcpServers": {
+        "ascn-data": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "mcp-remote",
+            "https://api.ascn.ai/sse",
+            "--header",
+            "Authorization: Bearer ascn_live_YOUR_KEY_HERE"
+          ]
+        }
+      }
+    }
+    ```
   </Step>
-  <Step title="Call your first tool">
-    Try `signals.funding_arbitrage` or `price.get` — both are LIGHT tier (1 credit) and respond in under 500 ms.
-  </Step>
-  <Step title="Read a guide">
-    The [Guides](/guides/overview) section ships end-to-end agent recipes for funding arb, whale watching, rug checks, and more.
+  <Step title="Restart Claude">
+    Quit completely and reopen. Ask: *"what's BTC funding rate on Binance right now?"* — done.
   </Step>
 </Steps>
 
-## Make a call in 30 seconds
-
-<CodeGroup>
-```bash curl
-curl -N https://api.ascn.ai/sse \
-  -H "Authorization: Bearer ascn_live_xxxxxxxxxxxxxxxx"
-```
-
-```python Python
-import httpx
-
-async with httpx.AsyncClient() as client:
-    r = await client.post(
-        "https://api.ascn.ai/mcp/tool",
-        headers={"Authorization": "Bearer ascn_live_xxxxxxxxxxxxxxxx"},
-        json={"tool": "signals.funding_arbitrage", "args": {"symbol": "BTC"}},
-    )
-    print(r.json())
-```
-</CodeGroup>
-
-Full setup walkthrough: [Quickstart](/getting-started/quickstart).
-
-## Explore
-
-<CardGroup cols={2}>
-  <Card title="Getting Started" icon="rocket" href="/getting-started/quickstart">
-    Quickstart, authentication, rate limits, errors, and pricing.
-  </Card>
-  <Card title="API Endpoints" icon="list" href="/endpoints/overview">
-    All 150 tools across 8 use-case groups.
-  </Card>
-  <Card title="MCP Integration" icon="plug" href="/mcp/overview">
-    Plug into Claude Desktop, Cursor, Claude Code, or any MCP client.
-  </Card>
-  <Card title="Guides" icon="book-open" href="/guides/overview">
-    Use-case recipes for production agent loops.
-  </Card>
-</CardGroup>
-
-## By the numbers
-
 <Note>
-150 endpoints · 24 domains · 17 installable skills · 89/89 tests green · ~99% gross margin.
+Works with Claude Desktop, Cursor, and Claude Code. Same config, different file path — see the [Quickstart](/getting-started/quickstart) for the exact path on your OS.
 </Note>
 
-## Links
+## Where to go next
 
-- Status: <https://status.ascn.ai>
-- GitHub: <https://github.com/ascn-ai>
-- Discord: <https://discord.gg/ascn>
-- [Migration from older docs](/MIGRATION)
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/getting-started/quickstart">
+    Three things and you're done.
+  </Card>
+  <Card title="First prompts" icon="message-circle" href="/getting-started/first-prompts">
+    10 starter prompts to copy into Claude.
+  </Card>
+  <Card title="Guides" icon="book-open" href="/guides/overview">
+    Funding arb scanner, whale watch, rug check, more.
+  </Card>
+  <Card title="Pricing" icon="dollar-sign" href="/getting-started/pricing">
+    Free, $19, $49. No credit math.
+  </Card>
+</CardGroup>

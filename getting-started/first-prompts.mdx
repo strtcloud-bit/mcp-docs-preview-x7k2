@@ -1,0 +1,84 @@
+---
+title: "First prompts"
+description: "10 starter prompts to copy into Claude. Each one shows what you get back."
+icon: "message-circle"
+---
+
+Once you've finished the [Quickstart](./quickstart), copy any of these into Claude and watch what happens. They're written to work as-is — no editing needed.
+
+## 1. BTC price across exchanges
+
+```text
+What's BTC trading at right now? Show me the price on Binance, Coinbase, OKX and Bybit side by side.
+```
+> Claude pulls live tickers from each venue and shows you the spread between them.
+
+## 2. Funding-rate arb scanner
+
+```text
+Find me funding-rate arbitrage opportunities on BTC, ETH and SOL right now. Tell me which side is paying and how big the spread is annualized.
+```
+> A ranked table of perp venues, with the widest spread at the top and the trade direction spelled out.
+
+## 3. Famous wallet activity
+
+```text
+What has vitalik.eth been doing on-chain this week? Show me transfers, swaps, and any new tokens received.
+```
+> Recent activity across Ethereum and the major L2s, with ENS names resolved.
+
+## 4. Deep dive on a token
+
+```text
+Do a full research write-up on $TIA: fundamentals, recent price action, news, social sentiment, and any red flags.
+```
+> Market cap, supply, recent moves, news headlines, fear/greed read.
+
+## 5. Rug-check a memecoin
+
+```text
+Rug check this token: 0x6982508145454ce325ddbe47a25d4ec3d2311933. Is liquidity locked, is the contract verified, and how concentrated are the holders?
+```
+> Liquidity lock status, contract source check, top-holder concentration, recent suspicious transfers.
+
+## 6. Hyperliquid vs Binance funding
+
+```text
+Which is cheaper to long BTC perp right now — Hyperliquid or Binance? Show me the funding rates and annualize the difference.
+```
+> Both rates side by side, plus the annualized cost difference so you can pick the venue.
+
+## 7. New Solana pools
+
+```text
+Show me memecoins launched on Solana in the past hour with more than $10,000 in liquidity. Skip anything with a mint authority still set.
+```
+> A list of fresh pools, with the obvious honeypots already filtered out.
+>
+> <Note>Filters are best-effort — always rug-check before aping.</Note>
+
+## 8. BTC ETF flows
+
+```text
+What are the BTC spot ETFs doing this week? Net flows by day, who's getting the most inflows, and who's bleeding.
+```
+> Daily net flows, plus a leaderboard of issuers.
+
+## 9. Polymarket top markets
+
+```text
+Show me the top 5 election prediction markets on Polymarket by volume right now, with current odds.
+```
+> Top markets ranked by liquidity, with current implied probabilities.
+
+## 10. Cheapest swap route
+
+```text
+I want to swap 1 ETH for USDC on Ethereum mainnet. Compare 1inch, 0x, Paraswap, OpenOcean, and Jupiter — which gives me the most USDC after gas?
+```
+> Routes from each aggregator with net output after gas, sorted best to worst.
+
+## Next
+
+- [Guides](../guides/overview) — longer multi-step workflows
+- [Pricing](./pricing) — what counts as one question

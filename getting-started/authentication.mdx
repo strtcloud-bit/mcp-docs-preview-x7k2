@@ -1,0 +1,68 @@
+---
+title: "Your API key"
+description: "How to get a key, where to paste it, and what to do when something goes wrong."
+icon: "shield-check"
+---
+
+Your API key is one long string starting with `ascn_live_`. Treat it like a password — anyone holding it can use your plan.
+
+## How to get your key
+
+<Steps>
+  <Step title="Open the cabinet">
+    Go to [api.ascn.ai/cabinet](https://api.ascn.ai/cabinet).
+  </Step>
+  <Step title="Sign in with email">
+    Type your email. We send you a single-use link that expires in 15 minutes — click it to sign in. No password to remember.
+  </Step>
+  <Step title="Create a key">
+    Click **+ New key**. Give it a name (like "claude-desktop" or "my-laptop"). Copy the key — it's shown once, so paste it somewhere safe right away.
+  </Step>
+</Steps>
+
+## Where to paste it
+
+You put your key into the config file for whichever app you're using. Same shape, different paths:
+
+| App | macOS | Windows |
+| --- | --- | --- |
+| Claude Desktop | `~/Library/Application Support/Claude/claude_desktop_config.json` | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Cursor | `~/.cursor/mcp.json` | `%USERPROFILE%\.cursor\mcp.json` |
+| Claude Code | run `claude mcp add ...` (no file editing) | run `claude mcp add ...` (no file editing) |
+
+Example for Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "ascn-data": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.ascn.ai/sse",
+        "--header",
+        "Authorization: Bearer ascn_live_YOUR_KEY_HERE"
+      ]
+    }
+  }
+}
+```
+
+Always restart the app after editing the file.
+
+## When something goes wrong
+
+- **"401 unauthorized" / "invalid key"** — Your key was typed wrong, has extra spaces, or was revoked. Make a fresh one in the cabinet.
+- **"Claude doesn't see any tools"** — You didn't fully quit the app. Use Cmd+Q (Mac) or right-click the tray icon → Quit (Windows), then reopen.
+- **"Out of credits"** — You hit your monthly plan cap. Upgrade or wait for the reset on the [Cabinet](https://api.ascn.ai/cabinet).
+
+## How to revoke a key
+
+If you ever post your key by accident, or just want a fresh start: open the [Cabinet](https://api.ascn.ai/cabinet), find the key in your list, click **Revoke**. It stops working instantly. Make a new one and update your config.
+
+## Next
+
+- [Quickstart](./quickstart)
+- [First prompts](./first-prompts)
+- [Pricing](./pricing)
